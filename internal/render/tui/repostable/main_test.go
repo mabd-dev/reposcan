@@ -4,7 +4,6 @@ import (
 	"reflect"
 	"testing"
 
-	"charm.land/bubbles/v2/table"
 	"charm.land/lipgloss/v2"
 	"github.com/mabd-dev/reposcan/pkg/report"
 )
@@ -97,7 +96,7 @@ func TestUpdateRepoStateUpdatesFilteredAndOriginalReports(t *testing.T) {
 	m := New(stubTheme(), testReport(), 80, 20, Options{})
 	updated := report.RepoState{ID: "beta", Repo: "Beta", Branch: "updated"}
 
-	m.UpdateRepoState(1, updated)
+	m.UpdateRepoState(updated)
 
 	if got := m.filteredRepos[1]; !reflect.DeepEqual(got, updated) {
 		t.Fatalf("filtered state = %#v, want %#v", got, updated)
@@ -118,7 +117,7 @@ func TestUpdateRepoStatePersistsFilteredRepoUpdate(t *testing.T) {
 	m.Filter("Beta")
 	updated := report.RepoState{ID: "beta", Repo: "Beta", Branch: "updated"}
 
-	m.UpdateRepoState(0, updated)
+	m.UpdateRepoState(updated)
 
 	if got := m.report.RepoStates[1]; !reflect.DeepEqual(got, updated) {
 		t.Fatalf("report state = %#v, want %#v", got, updated)
@@ -133,78 +132,43 @@ func TestUpdateRepoStatePersistsFilteredRepoUpdate(t *testing.T) {
 	}
 }
 
-func TestUpdateRepoStateIgnoresUpdatesWithoutMatchingRepo(t *testing.T) {
-	tests := []struct {
-		name  string
-		index int
-		state report.RepoState
-		// prepare runs after the "Beta" filter is applied, before the update.
-		prepare func(m *Model)
-	}{
-		{
-			name:  "index below range",
-			index: -1,
-			state: report.RepoState{ID: "beta", Repo: "Beta", Branch: "updated"},
-		},
-		{
-			// Index 1 exists in the report but not in the filtered rows.
-			name:  "index past filtered rows",
-			index: 1,
-			state: report.RepoState{ID: "beta", Repo: "Beta", Branch: "updated"},
-		},
-		{
-			name:  "ID differs from filtered row",
-			index: 0,
-			state: report.RepoState{ID: "unknown", Repo: "Unknown"},
-		},
-		{
-			// A refresh for alpha that was started at row 0 before the filter
-			// changed must not overwrite beta, which is now at row 0.
-			name:  "ID of another repo in the report",
-			index: 0,
-			state: report.RepoState{ID: "alpha", Repo: "Alpha", Branch: "updated"},
-		},
-		{
-			// With a filter active, the filtered rows are a copy of the report,
-			// so renaming the row through the returned pointer leaves the
-			// report without a repo for that ID.
-			name:  "filtered row ID missing from report",
-			index: 0,
-			state: report.RepoState{ID: "renamed", Repo: "Beta", Branch: "updated"},
-			prepare: func(m *Model) {
-				m.GetRepoStateAt(0).ID = "renamed"
-			},
-		},
+func TestUpdateRepoStateLeavesOriginalReportWhenIDIsUnknown(t *testing.T) {
+	m := New(stubTheme(), testReport(), 80, 20, Options{})
+	m.Filter("Alpha")
+	wantReport := append([]report.RepoState(nil), m.report.RepoStates...)
+	wantFilteredRepos := append([]report.RepoState(nil), m.filteredRepos...)
+	wantRows := m.tbl.Rows()
+
+	m.UpdateRepoState(report.RepoState{ID: "unknown", Repo: "Unknown"})
+
+	if !reflect.DeepEqual(m.report.RepoStates, wantReport) {
+		t.Fatalf("report states changed for unknown ID: %#v", m.report.RepoStates)
+	}
+	if !reflect.DeepEqual(m.filteredRepos, wantFilteredRepos) {
+		t.Fatalf("filtered states changed for unknown ID: %#v", m.filteredRepos)
+	}
+	if !reflect.DeepEqual(m.tbl.Rows(), wantRows) {
+		t.Fatalf("table rows changed for unknown ID: %#v", m.tbl.Rows())
+	}
+}
+
+func TestUpdateRepoStateUpdatesHiddenRepoByID(t *testing.T) {
+	m := New(stubTheme(), testReport(), 80, 20, Options{})
+	m.Filter("Alpha")
+	updated := report.RepoState{ID: "beta", Repo: "Beta", Branch: "pulled"}
+
+	m.UpdateRepoState(updated)
+
+	if got := m.report.RepoStates[1]; !reflect.DeepEqual(got, updated) {
+		t.Fatalf("report state = %#v, want %#v", got, updated)
+	}
+	if len(m.filteredRepos) != 1 || m.filteredRepos[0].ID != "alpha" {
+		t.Fatalf("filtered repos changed for hidden repo: %#v", m.filteredRepos)
 	}
 
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			m := New(stubTheme(), testReport(), 80, 20, Options{})
-			m.Filter("Beta")
-			if tc.prepare != nil {
-				tc.prepare(&m)
-			}
-			wantReport := append([]report.RepoState(nil), m.report.RepoStates...)
-			wantFilteredRepos := append([]report.RepoState(nil), m.filteredRepos...)
-			// Rows() returns the table's own slice, so copy each row's cells to
-			// detect in-place writes.
-			wantRows := make([]table.Row, len(m.tbl.Rows()))
-			for i, row := range m.tbl.Rows() {
-				wantRows[i] = append(table.Row(nil), row...)
-			}
-
-			m.UpdateRepoState(tc.index, tc.state)
-
-			if !reflect.DeepEqual(m.report.RepoStates, wantReport) {
-				t.Fatalf("report states = %#v, want unchanged %#v", m.report.RepoStates, wantReport)
-			}
-			if !reflect.DeepEqual(m.filteredRepos, wantFilteredRepos) {
-				t.Fatalf("filtered states = %#v, want unchanged %#v", m.filteredRepos, wantFilteredRepos)
-			}
-			if !reflect.DeepEqual(m.tbl.Rows(), wantRows) {
-				t.Fatalf("table rows = %#v, want unchanged %#v", m.tbl.Rows(), wantRows)
-			}
-		})
+	m.Filter("")
+	if got := m.filteredRepos[1]; !reflect.DeepEqual(got, updated) {
+		t.Fatalf("state after clearing filter = %#v, want %#v", got, updated)
 	}
 }
 
@@ -274,7 +238,7 @@ func TestUpdateThemeChangesThemeAndTableStyles(t *testing.T) {
 	}
 
 	// Refreshing one row must leave every remote label using the current theme.
-	m.UpdateRepoState(0, reportWithRemote.RepoStates[0])
+	m.UpdateRepoState(reportWithRemote.RepoStates[0])
 	for i, row := range m.tbl.Rows() {
 		if got, want := row[3], "⏳0 ↑0 ↓0   (upstream)"; got != want {
 			t.Errorf("row %d state = %q, want %q", i, got, want)
