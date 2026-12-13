@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
-- fix/config-loading-followups: move the mapping of the pre-v1.3.7 `output.type = "table"` to interactive into the config loader and test it (no behavior change), and correct `docs/config-loading.md`: reading `config.toml` fails a run only on a home directory or stat error by @frittlechasm in [#TBD](https://github.com/mabd-dev/reposcan/pull/TBD)
+- fix/config-loading-followups: move the mapping of the pre-v1.3.7 `output.type = "table"` to interactive into the config loader and test it (no behavior change), and correct `docs/config-loading.md`: reading `config.toml` fails a run only on a home directory or stat error by @frittlechasm in [#123](https://github.com/mabd-dev/reposcan/pull/123)
 - ci/windows-release-binaries: release workflow also builds a `windows/amd64` binary by @anisayakmitra-in in [#122](https://github.com/mabd-dev/reposcan/pull/122)
 - docs/windows-support-guide: document Windows installation, shell usage and config paths by @anisayakmitra-in in [#121](https://github.com/mabd-dev/reposcan/pull/121)
 - fix/config-startup-flow: `--help`, `version` and `update` work with a broken config.toml, `--help` no longer shows config values as defaults, and CLI flags can override invalid config values by @frittlechasm in [#104](https://github.com/mabd-dev/reposcan/pull/104)
