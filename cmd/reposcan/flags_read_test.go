@@ -91,17 +91,15 @@ func TestReadFlags_UnsetFlagsKeepConfigValues(t *testing.T) {
 	}
 }
 
-func TestReadTableOutput_DefaultInteractiveOutput(t *testing.T) {
-	// base config defaults
+func TestDefaultOutput_IsInteractive(t *testing.T) {
 	cfg := config.Defaults()
 
 	if cfg.Output.Type != config.OutputInteractive {
 		t.Fatalf("output not applied: %v", cfg.Output.Type)
 	}
-
 }
 
-func TestReadTableOutput_SwitchToInteractiveOutput(t *testing.T) {
+func TestReadFlags_TableOutputSelectsPlainTable(t *testing.T) {
 	cfg := config.Defaults()
 	cmd := newRootFlagsCmd()
 	parseFlags(t, cmd, "-o", "table")
@@ -110,7 +108,7 @@ func TestReadTableOutput_SwitchToInteractiveOutput(t *testing.T) {
 		t.Fatalf("readFlags error: %v", err)
 	}
 
-	if cfg.Output.Type != config.OutputInteractive {
+	if cfg.Output.Type != config.OutputTable {
 		t.Fatalf("output not applied: %v", cfg.Output.Type)
 	}
 }

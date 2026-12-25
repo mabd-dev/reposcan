@@ -276,6 +276,29 @@ out="$(rs -r "$FIX" -o none -f all)"
 assert_eq "--output none prints nothing" "0" "${#out}"
 rs -r "$FIX" -o json -f all | jq -e . >/dev/null 2>&1 && ok "--output json is valid JSON" || bad "--output json is valid JSON"
 
+table_out="$(rs -r "$FIX" -o table -f all)"
+if grep -q 'Repo Scan Report' <<<"$table_out" && grep -q 'uncommitted' <<<"$table_out"; then
+  ok "--output table prints a plain-text table"
+else
+  bad "--output table prints a plain-text table" "$table_out"
+fi
+
+default_out="$(rs -r "$FIX" -f all)"
+if grep -q 'Repo Scan Report' <<<"$default_out" && grep -q 'uncommitted' <<<"$default_out"; then
+  ok "default output falls back to a table when stdout is piped"
+else
+  bad "default output falls back to a table when stdout is piped" "$default_out"
+fi
+
+rc=0
+interactive_err="$("$BIN" --no-telemetry -r "$FIX" -o interactive -f all 2>&1)" || rc=$?
+assert_eq "explicit --output interactive without a TTY exits 1" "1" "$rc"
+if grep -q 'interactive output needs a terminal; use -o json or -o table' <<<"$interactive_err"; then
+  ok "explicit --output interactive without a TTY suggests usable formats"
+else
+  bad "explicit --output interactive without a TTY suggests usable formats" "$interactive_err"
+fi
+
 OUTDIR="$TMP/reports/nested/deep"
 rs -r "$FIX" -o none -f all --json-output-path "$OUTDIR" >/dev/null
 reportfile="$(find "$OUTDIR" -name '*.json' 2>/dev/null | head -1)"

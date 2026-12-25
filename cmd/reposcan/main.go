@@ -33,7 +33,7 @@ func addRootFlags(cmd *cobra.Command) {
 	flags := cmd.PersistentFlags()
 	flags.StringArrayP("root", "r", nil, "Root directory to scan (repeatable)")
 	flags.StringArrayP("dirIgnore", "d", nil, "Glob patterns to ignore during scan (repeatable)")
-	flags.StringP("output", "o", "", "Output format: json|interactive|none")
+	flags.StringP("output", "o", "", "Output format: json|interactive|table|none")
 	flags.StringP("filter", "f", "", "Repository filter: all|dirty|uncommitted|unpushed|unpulled|stash")
 	flags.String("json-output-path", "", "Write scan report JSON files to this directory (optional)")
 	flags.Int("stale-days", 0, "Only show repos with no local activity for at least N days (0 = disabled). Ignored with --filter unpulled")

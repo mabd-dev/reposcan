@@ -73,12 +73,13 @@ below are all available flags
     - `reposcan --stale-days 30 -o json`: dirty repos (default filter) idle for a month, as JSON for scripts.
 
 - `-o, --output TYPE`
-  - Config: `output.type = "json" | "interactive" | "none"`
+  - Config: `output.type = "json" | "interactive" | "none"` (`table` in an older config file is still accepted and treated as `interactive`)
   - Description: Select how results are printed to stdout.
-    - `interactive`: human-friendly table + details with keymaps actions
+    - `table` (CLI): plain-text table with one row per repository.
+    - `interactive`: human-friendly table + details with keymaps actions. Requires a terminal. If stdout is not a terminal and `-o interactive` was not passed explicitly, the default or config `interactive` value falls back to `table`; an explicit `-o interactive` exits with an error suggesting `-o json` or `-o table`.
     - `json`: machine-readable JSON object.
     - `none`: print nothing to stdout.
-  - Example: `reposcan -o json`
+  - Example: `reposcan -o json` or `reposcan -o table | less`
   - JSON note: repository entries include `vcsType`. jj entries currently expose outgoing commits in `remoteStatus[].outgoingCommits`; incoming commit details are used for the behind count but are not exposed directly.
 
 - `--json-output-path DIR`

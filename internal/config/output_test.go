@@ -29,8 +29,7 @@ func TestCreateOutputFormat(t *testing.T) {
 		input string
 		want  OutputFormat
 	}{
-		// "table" remains a compatibility alias for interactive output.
-		{input: " table ", want: OutputInteractive},
+		{input: " table ", want: OutputTable},
 		{input: "interactive", want: OutputInteractive},
 	}
 

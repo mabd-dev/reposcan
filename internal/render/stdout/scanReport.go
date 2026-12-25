@@ -4,6 +4,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"strings"
+	"text/tabwriter"
 	"time"
 	"unicode/utf8"
 
@@ -20,6 +23,76 @@ func RenderScanReportAsJson(r report.ScanReport) error {
 	fmt.Println(string(reportJson))
 
 	return nil
+}
+
+// RenderScanReportAsTable prints a plain-text table view of the ScanReport to
+// stdout. countStashAsDirty controls whether stash-only repositories are
+// included in the header's Dirty count.
+func RenderScanReportAsTable(r report.ScanReport, countStashAsDirty bool) error {
+	totalRepos := len(r.RepoStates)
+	dirtyRepos := r.DirtyReposCount(countStashAsDirty)
+
+	Warnings(r.Warnings)
+	renderReportHeader(r, totalRepos, dirtyRepos)
+
+	if totalRepos == 0 {
+		return nil
+	}
+	return renderReposTable(r.RepoStates)
+}
+
+func renderReposTable(repoStates []report.RepoState) error {
+	w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
+	if _, err := fmt.Fprintln(w, "REPO\tVCS\tBRANCH\tUNCOMMITTED\tREMOTES\tSTASH\tPATH"); err != nil {
+		return err
+	}
+	for _, rs := range repoStates {
+		if _, err := fmt.Fprintf(w, "%s\t%s\t%s\t%d\t%s\t%d\t%s\n",
+			dashIfEmpty(rs.Repo),
+			dashIfEmpty(rs.VCSType),
+			dashIfEmpty(rs.Branch),
+			len(rs.UncommitedFiles),
+			formatRemoteStatuses(rs.RemoteStatus),
+			rs.StashCount(),
+			dashIfEmpty(rs.Path),
+		); err != nil {
+			return err
+		}
+	}
+	return w.Flush()
+}
+
+func dashIfEmpty(s string) string {
+	if s == "" {
+		return "-"
+	}
+	return s
+}
+
+func formatRemoteStatuses(statuses []report.RemoteStatus) string {
+	if len(statuses) == 0 {
+		return "-"
+	}
+
+	parts := make([]string, 0, len(statuses))
+	for _, status := range statuses {
+		state := fmt.Sprintf("%s, %s",
+			formatAheadBehind("ahead", status.Ahead),
+			formatAheadBehind("behind", status.Behind),
+		)
+		if status.Remote != "" {
+			state = status.Remote + ": " + state
+		}
+		parts = append(parts, state)
+	}
+	return strings.Join(parts, "; ")
+}
+
+func formatAheadBehind(label string, count int) string {
+	if count < 0 {
+		return label + " ?"
+	}
+	return fmt.Sprintf("%s %d", label, count)
 }
 
 func renderReportHeader(r report.ScanReport, totalRepos int, dirtyRepos int) {

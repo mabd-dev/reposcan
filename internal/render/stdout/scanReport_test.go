@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -110,6 +111,157 @@ func TestTruncateRunes(t *testing.T) {
 		if got := truncateRunes(tc.in, tc.n); got != tc.want {
 			t.Fatalf("truncateRunes(%q, %d) = %q, want %q", tc.in, tc.n, got, tc.want)
 		}
+	}
+}
+
+func lineContaining(t *testing.T, out, substr string) string {
+	t.Helper()
+	for _, line := range strings.Split(out, "\n") {
+		if strings.Contains(line, substr) {
+			return line
+		}
+	}
+	t.Fatalf("no line containing %q in output:\n%s", substr, out)
+	return ""
+}
+
+func TestRenderScanReportAsTable_PrintsHeaderRowsAndWarnings(t *testing.T) {
+	var err error
+	out := captureStdout(t, func() {
+		err = RenderScanReportAsTable(sampleReport(), false)
+	})
+	if err != nil {
+		t.Fatalf("table render error: %v", err)
+	}
+
+	for _, want := range []string{
+		"Warning: test warning",
+		"Repo Scan Report",
+		"Generated at: 2025-08-31T22:00:00Z",
+		"Total repositories: 2  |  Dirty: 1",
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("expected %q in output:\n%s", want, out)
+		}
+	}
+
+	header := lineContaining(t, out, "REPO")
+	wantHeader := []string{"REPO", "VCS", "BRANCH", "UNCOMMITTED", "REMOTES", "STASH", "PATH"}
+	if got := strings.Fields(header); !slices.Equal(got, wantHeader) {
+		t.Fatalf("table header = %#v, want %#v", got, wantHeader)
+	}
+
+	cleanRow := lineContaining(t, out, "/tmp/clean")
+	wantClean := []string{"clean", "git", "main", "0", "-", "0", "/tmp/clean"}
+	if got := strings.Fields(cleanRow); !slices.Equal(got, wantClean) {
+		t.Fatalf("clean row = %#v, want %#v", got, wantClean)
+	}
+
+	dirtyRow := lineContaining(t, out, "/tmp/dirty")
+	wantDirty := []string{"dirty", "git", "dev", "1", "-", "0", "/tmp/dirty"}
+	if got := strings.Fields(dirtyRow); !slices.Equal(got, wantDirty) {
+		t.Fatalf("dirty row = %#v, want %#v", got, wantDirty)
+	}
+}
+
+func TestRenderScanReportAsTable_FormatsRemotesStashesAndUnknownCounts(t *testing.T) {
+	r := report.ScanReport{
+		GeneratedAt: time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC),
+		RepoStates: []report.RepoState{
+			{
+				Repo:            "ahead",
+				VCSType:         "jj",
+				Branch:          "feature/x",
+				Path:            "/tmp/ahead",
+				UncommitedFiles: []string{"a.txt", "b.txt"},
+				Stashes:         []string{"wip"},
+				RemoteStatus: []report.RemoteStatus{
+					{Remote: "origin", Ahead: 1, Behind: 0},
+					{Remote: "fork", Ahead: 0, Behind: 2},
+				},
+			},
+			{
+				Repo:    "no-upstream",
+				VCSType: "git",
+				Branch:  "",
+				Path:    "/tmp/no-upstream",
+				RemoteStatus: []report.RemoteStatus{
+					{Ahead: -1, Behind: -1},
+				},
+			},
+		},
+	}
+
+	var err error
+	out := captureStdout(t, func() {
+		err = RenderScanReportAsTable(r, false)
+	})
+	if err != nil {
+		t.Fatalf("table render error: %v", err)
+	}
+
+	aheadRow := lineContaining(t, out, "/tmp/ahead")
+	for _, want := range []string{
+		"ahead", "jj", "feature/x", "2",
+		"origin: ahead 1, behind 0; fork: ahead 0, behind 2",
+		"1", "/tmp/ahead",
+	} {
+		if !strings.Contains(aheadRow, want) {
+			t.Fatalf("ahead row missing %q: %q", want, aheadRow)
+		}
+	}
+
+	noUpstreamRow := lineContaining(t, out, "/tmp/no-upstream")
+	for _, want := range []string{"no-upstream", "git", "-", "0", "ahead ?, behind ?", "0", "/tmp/no-upstream"} {
+		if !strings.Contains(noUpstreamRow, want) {
+			t.Fatalf("no-upstream row missing %q: %q", want, noUpstreamRow)
+		}
+	}
+}
+
+func TestRenderScanReportAsTable_CountStashAsDirty(t *testing.T) {
+	r := report.ScanReport{
+		GeneratedAt: time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC),
+		RepoStates: []report.RepoState{
+			{Repo: "stashed", VCSType: "git", Branch: "main", Path: "/tmp/stashed", Stashes: []string{"wip"}},
+		},
+	}
+
+	var counted, plain string
+	counted = captureStdout(t, func() {
+		if err := RenderScanReportAsTable(r, true); err != nil {
+			t.Fatalf("table render error: %v", err)
+		}
+	})
+	plain = captureStdout(t, func() {
+		if err := RenderScanReportAsTable(r, false); err != nil {
+			t.Fatalf("table render error: %v", err)
+		}
+	})
+
+	if !strings.Contains(counted, "Total repositories: 1  |  Dirty: 1") {
+		t.Fatalf("countStashAsDirty=true header missing dirty stash repo:\n%s", counted)
+	}
+	if !strings.Contains(plain, "Total repositories: 1  |  Dirty: 0") {
+		t.Fatalf("countStashAsDirty=false header should not count stash repo:\n%s", plain)
+	}
+}
+
+func TestRenderScanReportAsTable_EmptyReport(t *testing.T) {
+	r := report.ScanReport{GeneratedAt: time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)}
+
+	var err error
+	out := captureStdout(t, func() {
+		err = RenderScanReportAsTable(r, false)
+	})
+	if err != nil {
+		t.Fatalf("table render error: %v", err)
+	}
+	if !strings.Contains(out, "Total repositories: 0  |  Dirty: 0") {
+		t.Fatalf("empty report header missing:\n%s", out)
+	}
+	if strings.Contains(out, "REPO") {
+		t.Fatalf("empty report should not print table headers:\n%s", out)
 	}
 }
 

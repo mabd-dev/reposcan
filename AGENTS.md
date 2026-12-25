@@ -97,7 +97,7 @@ go run . -o json
 - **`internal/vcs/git`**: Git provider implementation and Git command wrappers for state checks, push, pull, and fetch operations
 - **`internal/vcs/jj`**: Jujutsu provider implementation for detecting and checking jj repositories. `commands.go` contains exported jj command wrappers and helpers; `jj.go` holds the `Provider` struct and `CheckRepoState` logic
 - **`internal/render`**: Three render paths:
-  - `stdout`: JSON report output, plus warning and error messages
+  - `stdout`: JSON report output, plain-text table output, plus warning and error messages
   - `file`: Writes JSON reports to disk
   - `tui`: Interactive Bubble Tea interface with table, filtering, details panel, help popup, and git operations (push/pull/fetch)
 - **`pkg/report`**: Public API types (`RepoState`, `ScanReport`) consumed by renderers and external tools

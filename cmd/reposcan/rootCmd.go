@@ -40,6 +40,7 @@ var RootCmd = &cobra.Command{
 		}
 
 		// Validate only after flags are applied, so a flag can replace a bad config value.
+		outputFlagChanged := cmd.Flags().Changed("output")
 		err = readFlags(cmd, &configs)
 		if err != nil {
 			return err
@@ -49,6 +50,12 @@ var RootCmd = &cobra.Command{
 		if validationResult.HasErrors() {
 			validationResult.Print()
 			return fmt.Errorf("invalid configuration")
+		}
+
+		// Interactive output needs a terminal. When it only came from the
+		// default or config file, fall back to the plain-text table instead.
+		if !outputFlagChanged && configs.Output.Type == config.OutputInteractive && !stdoutIsTerminal() {
+			configs.Output.Type = config.OutputTable
 		}
 
 		logger.Init(configs.Debug, paths.LogFileDir)
@@ -167,6 +174,10 @@ func readFlags(cmd *cobra.Command, configs *config.Config) error {
 }
 
 func run(configs config.Config) error {
+	if configs.Output.Type == config.OutputInteractive && !stdoutIsTerminal() {
+		return fmt.Errorf("interactive output needs a terminal; use -o json or -o table")
+	}
+
 	report := internal.GenerateScanReport(configs)
 
 	if !configs.NoTelemetry {
@@ -176,6 +187,11 @@ func run(configs config.Config) error {
 	switch configs.Output.Type {
 	case config.OutputJson:
 		err := stdout.RenderScanReportAsJson(report)
+		if err != nil {
+			return err
+		}
+	case config.OutputTable:
+		err := stdout.RenderScanReportAsTable(report, configs.CountStashAsDirty)
 		if err != nil {
 			return err
 		}
