@@ -3,6 +3,7 @@ package stdout
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"os"
 	"slices"
@@ -68,9 +69,11 @@ func TestRenderScanReportAsJson_MarshalError(t *testing.T) {
 }
 
 func TestRenderReportHeader_WithDirtyRepos(t *testing.T) {
-	out := captureStdout(t, func() {
-		renderReportHeader(sampleReport(), 5, 2)
-	})
+	var buf bytes.Buffer
+	if err := renderReportHeader(&buf, sampleReport(), 5, 2); err != nil {
+		t.Fatalf("header error: %v", err)
+	}
+	out := buf.String()
 
 	if !strings.Contains(out, "Repo Scan Report") {
 		t.Fatalf("expected title, got %q", out)
@@ -84,9 +87,11 @@ func TestRenderReportHeader_WithDirtyRepos(t *testing.T) {
 }
 
 func TestRenderReportHeader_NoDirtyRepos(t *testing.T) {
-	out := captureStdout(t, func() {
-		renderReportHeader(sampleReport(), 3, 0)
-	})
+	var buf bytes.Buffer
+	if err := renderReportHeader(&buf, sampleReport(), 3, 0); err != nil {
+		t.Fatalf("header error: %v", err)
+	}
+	out := buf.String()
 
 	if !strings.Contains(out, "Total repositories:") {
 		t.Fatalf("expected total-repos line, got %q", out)
@@ -292,5 +297,111 @@ func TestError(t *testing.T) {
 
 	if !strings.Contains(out, "Error:") || !strings.Contains(out, "something failed") {
 		t.Fatalf("expected error line, got %q", out)
+	}
+}
+
+func TestRenderScanReportAsTable_EscapesControlChars(t *testing.T) {
+	r := report.ScanReport{
+		GeneratedAt: time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC),
+		RepoStates: []report.RepoState{
+			{
+				Repo:    "evil\x1b]52;c;ZGF0YQ\x07",
+				VCSType: "git",
+				Branch:  "ma\tster\nline2",
+				Path:    "/tmp/evil\x1b[31m\nrow",
+				RemoteStatus: []report.RemoteStatus{
+					{Remote: "or\x1bigin", Ahead: 1, Behind: 0},
+				},
+			},
+		},
+		Warnings: []string{"cannot read /tmp/evil\x1b[2J\x07\rpath"},
+	}
+
+	var buf bytes.Buffer
+	if err := renderScanReportAsTable(&buf, r, false); err != nil {
+		t.Fatalf("table render error: %v", err)
+	}
+	out := buf.String()
+
+	for _, forbidden := range []string{"\x1b", "\x07", "\r"} {
+		if strings.Contains(out, forbidden) {
+			t.Fatalf("output contains raw control character %q:\n%q", forbidden, out)
+		}
+	}
+	if got := strings.Count(out, "\n"); got != 9 {
+		// warning, two blank lines, title, generated-at, totals, blank line, header, one row
+		t.Fatalf("expected 9 newlines (no injected rows), got %d:\n%q", got, out)
+	}
+	for _, want := range []string{
+		`evil\x1b]52;c;ZGF0YQ\a`,
+		`ma\tster\nline2`,
+		`/tmp/evil\x1b[31m\nrow`,
+		`or\x1bigin: ahead 1, behind 0`,
+		`Warning: cannot read /tmp/evil\x1b[2J\a\rpath`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("escaped output missing %q:\n%s", want, out)
+		}
+	}
+}
+
+type failingWriter struct {
+	err       error
+	failAfter int
+	writes    int
+}
+
+func (w *failingWriter) Write(p []byte) (int, error) {
+	if w.writes >= w.failAfter {
+		return 0, w.err
+	}
+	w.writes++
+	return len(p), nil
+}
+
+func TestRenderScanReportAsTable_ReturnsWriteErrors(t *testing.T) {
+	writeErr := errors.New("write /dev/full")
+	generatedAt := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+
+	for _, tc := range []struct {
+		name      string
+		r         report.ScanReport
+		failAfter int
+	}{
+		{
+			name:      "empty report header write error",
+			r:         report.ScanReport{GeneratedAt: generatedAt},
+			failAfter: 0,
+		},
+		{
+			name:      "empty report second header line write error",
+			r:         report.ScanReport{GeneratedAt: generatedAt},
+			failAfter: 1,
+		},
+		{
+			name:      "table flush write error with rows",
+			r:         report.ScanReport{GeneratedAt: generatedAt, RepoStates: []report.RepoState{{Repo: "r", Path: "/tmp/r"}}},
+			failAfter: 3,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := &failingWriter{err: writeErr, failAfter: tc.failAfter}
+			err := renderScanReportAsTable(w, tc.r, false)
+			if !errors.Is(err, writeErr) {
+				t.Fatalf("expected write error, got %v", err)
+			}
+		})
+	}
+}
+
+func TestRenderScanReportAsTable_WarningWriteError(t *testing.T) {
+	writeErr := errors.New("closed")
+	w := &failingWriter{err: writeErr}
+	r := report.ScanReport{
+		GeneratedAt: time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC),
+		Warnings:    []string{"w"},
+	}
+	if err := renderScanReportAsTable(w, r, false); !errors.Is(err, writeErr) {
+		t.Fatalf("expected warning write error, got %v", err)
 	}
 }
