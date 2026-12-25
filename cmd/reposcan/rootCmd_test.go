@@ -74,6 +74,55 @@ func TestRootCmdRunE(t *testing.T) {
 	}
 }
 
+func TestRootCmdRunE_ExplicitTableRendersPlainTable(t *testing.T) {
+	for _, terminal := range []bool{false, true} {
+		t.Run(fmt.Sprintf("terminal=%t", terminal), func(t *testing.T) {
+			isolateHome(t)
+			setStdoutTerminal(t, terminal)
+			cmd := newRootFlagsCmd()
+			parseFlags(t, cmd, "-r", t.TempDir(), "-o", "table", "--no-telemetry")
+
+			var err error
+			out := captureStdout(t, func() { err = RootCmd.RunE(cmd, nil) })
+			if err != nil {
+				t.Fatalf("RunE: %v", err)
+			}
+			if !strings.Contains(out, "Repo Scan Report") {
+				t.Fatalf("expected plain table output, got:\n%s", out)
+			}
+		})
+	}
+}
+
+func TestRootCmdRunE_DefaultFallsBackToTableWithoutTerminal(t *testing.T) {
+	isolateHome(t)
+	setStdoutTerminal(t, false)
+	cmd := newRootFlagsCmd()
+	parseFlags(t, cmd, "-r", t.TempDir(), "--no-telemetry")
+
+	var err error
+	out := captureStdout(t, func() { err = RootCmd.RunE(cmd, nil) })
+	if err != nil {
+		t.Fatalf("expected default output to fall back to table, got error: %v\noutput:\n%s", err, out)
+	}
+	if !strings.Contains(out, "Repo Scan Report") {
+		t.Fatalf("expected plain table fallback output, got:\n%s", out)
+	}
+}
+
+func TestRootCmdRunE_ExplicitInteractiveWithoutTerminalReturnsActionableError(t *testing.T) {
+	isolateHome(t)
+	setStdoutTerminal(t, false)
+	cmd := newRootFlagsCmd()
+	parseFlags(t, cmd, "-r", t.TempDir(), "-o", "interactive", "--no-telemetry")
+
+	var err error
+	captureStdout(t, func() { err = RootCmd.RunE(cmd, nil) })
+	if err == nil || !strings.Contains(err.Error(), "interactive output needs a terminal; use -o json or -o table") {
+		t.Fatalf("expected actionable interactive-output error, got %v", err)
+	}
+}
+
 func TestRootCmdRunE_WritesJSONToStdoutAndOutputDir(t *testing.T) {
 	isolateHome(t)
 	root := t.TempDir()
@@ -130,6 +179,13 @@ func TestRootCmdRunE_FlagOverridesInvalidConfigValue(t *testing.T) {
 func TestRootCmd_HelpShowsNoDefaults(t *testing.T) {
 	if usage := RootCmd.PersistentFlags().FlagUsages(); strings.Contains(usage, "(default") {
 		t.Fatalf("help output shows a default value:\n%s", usage)
+	}
+}
+
+func TestRootCmd_HelpListsTableOutput(t *testing.T) {
+	usage := RootCmd.PersistentFlags().FlagUsages()
+	if !strings.Contains(usage, "json|interactive|table|none") {
+		t.Fatalf("output flag help does not list table:\n%s", usage)
 	}
 }
 

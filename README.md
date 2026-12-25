@@ -151,7 +151,7 @@ Common flags
 -h, --help                      # help for reposcan
     --json-output-path string   # Write scan report JSON files to this directory (optional)
 -w, --max-workers int           # Number of concurrent git checks
--o, --output string             # Output format: json|interactive|none
+-o, --output string             # Output format: json|interactive|table|none
     --stale-days int            # Only show repos with no local activity for at least N days (0 = disabled)
 -r, --root stringArray          # Root directory to scan (repeatable)
   , --debug                     # Enable/Disable debug mode
@@ -162,6 +162,12 @@ Only the repos you forgot about (dirty, but untouched for a week)
 reposcan --stale-days 7
 reposcan -f unpushed --stale-days 14
 ```
+
+`--output` defaults to `interactive` on a terminal. When stdout is not a terminal
+(pipes, cron, CI), that default falls back to the plain-text `table`. Passing
+`-o interactive` explicitly without a terminal exits with an error suggesting
+`-o json` or `-o table`. Use `-o table` to request the plain-text table explicitly
+or `-o json` for scripts.
 
 Help
 ```sh

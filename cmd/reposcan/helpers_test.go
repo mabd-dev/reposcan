@@ -76,3 +76,11 @@ func parseFlags(t *testing.T, cmd *cobra.Command, args ...string) {
 		t.Fatalf("parse flags %v: %v", args, err)
 	}
 }
+
+// setStdoutTerminal overrides terminal detection for tests.
+func setStdoutTerminal(t *testing.T, terminal bool) {
+	t.Helper()
+	old := stdoutIsTerminal
+	stdoutIsTerminal = func() bool { return terminal }
+	t.Cleanup(func() { stdoutIsTerminal = old })
+}

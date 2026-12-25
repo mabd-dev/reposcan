@@ -45,7 +45,7 @@ func CreateOutputFormat(s string) (OutputFormat, error) {
 	case string(OutputJson):
 		return OutputJson, nil
 	case string(OutputTable):
-		return OutputInteractive, nil
+		return OutputTable, nil
 	case string(OutputNone):
 		return OutputNone, nil
 	case string(OutputInteractive):
