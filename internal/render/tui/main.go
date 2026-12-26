@@ -11,6 +11,7 @@ import (
 	"github.com/mabd-dev/reposcan/internal/logger"
 	"github.com/mabd-dev/reposcan/internal/render/tui/alerts"
 	"github.com/mabd-dev/reposcan/internal/render/tui/colorschemeswitcher"
+	"github.com/mabd-dev/reposcan/internal/render/tui/prefs"
 	"github.com/mabd-dev/reposcan/internal/render/tui/repodetails"
 	"github.com/mabd-dev/reposcan/internal/render/tui/repostable"
 	rth "github.com/mabd-dev/reposcan/internal/render/tui/repostableheader"
@@ -36,6 +37,7 @@ func (m Model) Init() tea.Cmd { return nil }
 func Render(
 	r report.ScanReport,
 	configs config.Config,
+	_ prefs.Prefs, // not used yet
 ) error {
 	colorSchemeName := configs.Output.ColorSchemeName
 	colors, err := theme.CreateColors(colorSchemeName)

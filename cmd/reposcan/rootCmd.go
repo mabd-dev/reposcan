@@ -1,6 +1,7 @@
 package reposcan
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/mabd-dev/reposcan/internal/render/file"
 	"github.com/mabd-dev/reposcan/internal/render/stdout"
 	"github.com/mabd-dev/reposcan/internal/render/tui"
+	"github.com/mabd-dev/reposcan/internal/render/tui/prefs"
 	"github.com/mabd-dev/reposcan/internal/telemetry"
 	"github.com/spf13/cobra"
 )
@@ -180,7 +182,7 @@ func run(configs config.Config) error {
 			return err
 		}
 	case config.OutputInteractive:
-		if err := tui.Render(report, configs); err != nil {
+		if err := tui.Render(report, configs, loadTuiPrefs()); err != nil {
 			return fmt.Errorf("tui error: %w", err)
 		}
 	case config.OutputNone:
@@ -196,4 +198,21 @@ func run(configs config.Config) error {
 	}
 
 	return nil
+}
+
+// loadTuiPrefs returns the saved TUI prefs, creating the file with defaults if
+// it does not exist. Prefs never block the TUI: any other error is logged and
+// the defaults are used for this run, leaving the file unchanged.
+func loadTuiPrefs() prefs.Prefs {
+	p, err := prefs.LoadPrefs()
+	switch {
+	case err == nil:
+	case errors.Is(err, prefs.ErrPrefsNotFound):
+		if err := prefs.SavePrefs(p); err != nil {
+			logger.Error("failed to create tui prefs", "error", err)
+		}
+	default:
+		logger.Error("failed to load tui prefs, using defaults", "error", err)
+	}
+	return p
 }
