@@ -37,10 +37,9 @@ func (m Model) Init() tea.Cmd { return nil }
 func Render(
 	r report.ScanReport,
 	configs config.Config,
-	_ prefs.Prefs, // not used yet
+	tuiPrefs prefs.Prefs,
 ) error {
-	colorSchemeName := configs.Output.ColorSchemeName
-	colors, err := theme.CreateColors(colorSchemeName)
+	colors, err := theme.CreateColors(tuiPrefs.ColorScheme)
 	if err != nil {
 		return err
 	}
@@ -76,6 +75,7 @@ func Render(
 
 	m := Model{
 		configs:             configs,
+		prefs:               tuiPrefs,
 		vcsRegistry:         internal.NewVCSRegistry(),
 		reposTable:          reposTable,
 		repoDetails:         repoDetails,

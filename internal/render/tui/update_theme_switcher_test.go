@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/mabd-dev/reposcan/internal/config"
 	"github.com/mabd-dev/reposcan/internal/render/tui/alerts"
+	"github.com/mabd-dev/reposcan/internal/render/tui/prefs"
 	"github.com/mabd-dev/reposcan/internal/theme"
 )
 
@@ -53,9 +53,19 @@ func TestThemeSwitcherEnterAppliesAndPersistsSelectedScheme(t *testing.T) {
 	home := t.TempDir()
 	setTestHome(t, home)
 
+	// config.toml belongs to the user: switching themes must not touch it.
+	const userConfig = "# my notes\nonly = \"all\"\n"
+	cfgPath := filepath.Join(home, ".config", "reposcan", "config.toml")
+	if err := os.MkdirAll(filepath.Dir(cfgPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(cfgPath, []byte(userConfig), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
 	m := newTestModel(t)
 	originalID := m.theme.Colors.ID
-	m.configs.Output.ColorSchemeName = originalID
+	m.prefs.ColorScheme = originalID
 	m = openThemeSwitcher(t, m)
 	before := m.View().Content
 
@@ -75,17 +85,19 @@ func TestThemeSwitcherEnterAppliesAndPersistsSelectedScheme(t *testing.T) {
 	if !reflect.DeepEqual(got.theme.Colors, wantColors) {
 		t.Errorf("theme colors = %q, want the colors of %q", got.theme.Colors.ID, selected)
 	}
-	if got.configs.Output.ColorSchemeName != selected {
-		t.Errorf("configs colorscheme = %q, want %q", got.configs.Output.ColorSchemeName, selected)
+	if got.prefs.ColorScheme != selected {
+		t.Errorf("prefs colorscheme = %q, want %q", got.prefs.ColorScheme, selected)
 	}
 
-	var saved config.Config
-	cfgPath := filepath.Join(home, ".config", "reposcan", "config.toml")
-	if err := config.Load(&saved, cfgPath); err != nil {
-		t.Fatalf("load saved config: %v", err)
+	saved, err := prefs.LoadPrefs()
+	if err != nil {
+		t.Fatalf("load saved prefs: %v", err)
 	}
-	if saved.Output.ColorSchemeName != selected {
-		t.Errorf("saved colorscheme = %q, want %q", saved.Output.ColorSchemeName, selected)
+	if saved.ColorScheme != selected {
+		t.Errorf("saved colorscheme = %q, want %q", saved.ColorScheme, selected)
+	}
+	if after, err := os.ReadFile(cfgPath); err != nil || string(after) != userConfig {
+		t.Errorf("config.toml changed: %q, err = %v", after, err)
 	}
 
 	// Every component is re-themed: the view matches a TUI started with the
@@ -111,7 +123,7 @@ func TestThemeSwitcherEnterAppliesAndPersistsSelectedScheme(t *testing.T) {
 	}
 }
 
-func TestThemeSwitcherEnterKeepsThemeWhenConfigCannotBeSaved(t *testing.T) {
+func TestThemeSwitcherEnterKeepsThemeWhenPrefsCannotBeSaved(t *testing.T) {
 	tests := []struct {
 		name string
 		// setup prepares the home directory and returns it ("" = undefined).
@@ -141,7 +153,7 @@ func TestThemeSwitcherEnterKeepsThemeWhenConfigCannotBeSaved(t *testing.T) {
 
 			m := newTestModel(t)
 			originalID := m.theme.Colors.ID
-			m.configs.Output.ColorSchemeName = originalID
+			m.prefs.ColorScheme = originalID
 			m = openThemeSwitcher(t, m)
 			before := m.View().Content
 
@@ -156,8 +168,8 @@ func TestThemeSwitcherEnterKeepsThemeWhenConfigCannotBeSaved(t *testing.T) {
 			if got.theme.Colors.ID != originalID {
 				t.Errorf("theme = %q, want it to stay %q when %q cannot be saved", got.theme.Colors.ID, originalID, selected)
 			}
-			if got.configs.Output.ColorSchemeName != originalID {
-				t.Errorf("configs colorscheme = %q, want it restored to %q", got.configs.Output.ColorSchemeName, originalID)
+			if got.prefs.ColorScheme != originalID {
+				t.Errorf("prefs colorscheme = %q, want it to stay %q", got.prefs.ColorScheme, originalID)
 			}
 			if after := got.View().Content; after != before {
 				t.Errorf("view changed although the theme was not applied\nbefore:\n%s\nafter:\n%s", before, after)
