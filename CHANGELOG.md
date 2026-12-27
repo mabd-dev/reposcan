@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+### ⚠️ Breaking Changes
+- `output.colorscheme` in `config.toml` is no longer used. The TUI now saves the color scheme in its own file, `~/.config/reposcan/tui-prefs.toml`.
+  - After upgrading, the color scheme resets to `catppuccin-mocha`. Press `ctrl+t` in the TUI to pick yours again.
+  - You can delete `colorscheme` from `config.toml`. Leaving it there does no harm.
+  - Changing the color scheme no longer rewrites `config.toml`, so your comments and formatting are kept.
+
+### Changes
+- feat/tuiPrefs: save the TUI color scheme in `tui-prefs.toml` instead of `config.toml` by @mabd-dev in [#125](https://github.com/mabd-dev/reposcan/pull/125)
 - ci/windows-jj-unzip: Windows CI unpacks jj with the built-in `tar.exe`, since Git for Windows no longer ships `unzip` by @mabd-dev in [#126](https://github.com/mabd-dev/reposcan/pull/126)
 - ci/windows-release-binaries: release workflow also builds a `windows/amd64` binary by @anisayakmitra-in in [#122](https://github.com/mabd-dev/reposcan/pull/122)
 - docs/windows-support-guide: document Windows installation, shell usage and config paths by @anisayakmitra-in in [#121](https://github.com/mabd-dev/reposcan/pull/121)

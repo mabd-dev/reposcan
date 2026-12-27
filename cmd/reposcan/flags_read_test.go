@@ -26,7 +26,6 @@ func TestReadFlags_AppliesAllFlags(t *testing.T) {
 		"-w", "16",
 		"--debug=true",
 		"--no-telemetry=false",
-		// "--colorscheme", "something",
 	}
 	parseFlags(t, cmd, args...)
 
@@ -52,9 +51,6 @@ func TestReadFlags_AppliesAllFlags(t *testing.T) {
 	if cfg.Output.JSONPath != "/tmp/out" {
 		t.Fatalf("json output path not applied: %v", cfg.Output.JSONPath)
 	}
-	// if cfg.Output.ColorSchemeName != "something" {
-	// 	t.Fatalf("colorscheme not applied: %s", cfg.Output.ColorSchemeName)
-	// }
 	if cfg.MaxWorkers != 16 {
 		t.Fatalf("max workers not applied: %d", cfg.MaxWorkers)
 	}
