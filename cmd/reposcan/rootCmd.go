@@ -16,6 +16,9 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// renderTUI is a variable so tests can replace the interactive TUI.
+var renderTUI = tui.Render
+
 // RootCmd is the root Cobra command implementing the reposcan CLI.
 // It loads configuration, applies flags, runs the scan, and renders output.
 var RootCmd = &cobra.Command{
@@ -174,7 +177,7 @@ func run(configs config.Config) error {
 			return err
 		}
 	case config.OutputInteractive:
-		if err := tui.Render(report, configs, loadTuiPrefs()); err != nil {
+		if err := renderTUI(report, configs, loadTuiPrefs()); err != nil {
 			return fmt.Errorf("tui error: %w", err)
 		}
 	case config.OutputNone:
