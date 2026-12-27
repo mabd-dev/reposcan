@@ -45,7 +45,9 @@ jobs:
         curl -fsSL -o "$archive" "https://github.com/jj-vcs/jj/releases/download/v${JJ_VERSION}/jj-v${JJ_VERSION}-${target}.${ext}"
         mkdir -p "$RUNNER_TEMP/jj"
         if [ "$ext" = zip ]; then
-          unzip -q "$archive" -d "$RUNNER_TEMP/jj"
+          # Git Bash has no unzip since Git for Windows 2.56.1.windows.2, and its
+          # own tar can't read zips. Windows' tar.exe (bsdtar) can.
+          "$SYSTEMROOT/System32/tar.exe" -xf "$archive" -C "$RUNNER_TEMP/jj"
         else
           tar -xzf "$archive" -C "$RUNNER_TEMP/jj"
         fi
