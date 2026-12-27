@@ -2,6 +2,7 @@ package reposcan
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/mabd-dev/reposcan/internal/config"
+	"github.com/mabd-dev/reposcan/internal/render/tui/prefs"
 	"github.com/mabd-dev/reposcan/pkg/report"
 )
 
@@ -122,6 +124,24 @@ func TestRootCmdRunE_FlagOverridesInvalidConfigValue(t *testing.T) {
 	var scanReport report.ScanReport
 	if err := json.Unmarshal([]byte(out), &scanReport); err != nil || scanReport.GeneratedAt.IsZero() {
 		t.Fatalf("expected a JSON scan report on stdout (err=%v):\n%s", err, out)
+	}
+}
+
+// "table" was the default output before v1.3.7, so older config files may still have it.
+func TestRootCmdRunE_TableConfigOpensTUI(t *testing.T) {
+	home := isolateHome(t)
+	writeConfig(t, home, fmt.Sprintf("roots = [%q]\nonly = \"dirty\"\n\n[output]\ntype = \"table\"\n", t.TempDir()))
+
+	errTUI := errors.New("tui opened")
+	oldRenderTUI := renderTUI
+	t.Cleanup(func() { renderTUI = oldRenderTUI })
+	renderTUI = func(report.ScanReport, config.Config, prefs.Prefs) error { return errTUI }
+
+	cmd := newRootFlagsCmd()
+	parseFlags(t, cmd, "--no-telemetry")
+
+	if err := RootCmd.RunE(cmd, nil); !errors.Is(err, errTUI) {
+		t.Fatalf("expected the TUI to open, got %v", err)
 	}
 }
 
