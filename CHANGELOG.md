@@ -12,7 +12,7 @@ All notable changes to this project will be documented in this file.
   - Changing the color scheme no longer rewrites `config.toml`, so your comments and formatting are kept.
 
 ### Changes
-- feat/tuiPrefs: save the TUI color scheme in `tui-prefs.toml` instead of `config.toml` by @mabd-dev in [#___](https://github.com/mabd-dev/reposcan/pull/___)
+- feat/tuiPrefs: save the TUI color scheme in `tui-prefs.toml` instead of `config.toml` by @mabd-dev in [#125](https://github.com/mabd-dev/reposcan/pull/125)
 - ci/windows-release-binaries: release workflow also builds a `windows/amd64` binary by @anisayakmitra-in in [#122](https://github.com/mabd-dev/reposcan/pull/122)
 - docs/windows-support-guide: document Windows installation, shell usage and config paths by @anisayakmitra-in in [#121](https://github.com/mabd-dev/reposcan/pull/121)
 - fix/config-startup-flow: `--help`, `version` and `update` work with a broken config.toml, `--help` no longer shows config values as defaults, and CLI flags can override invalid config values by @frittlechasm in [#104](https://github.com/mabd-dev/reposcan/pull/104)
