@@ -28,12 +28,16 @@ var (
 
 // Prefs holds the TUI preferences saved between runs.
 type Prefs struct {
+	// Version is the format of the prefs file, for future migrations.
+	Version int `toml:"version"`
+
 	ColorScheme string `toml:"colorscheme"`
 }
 
 // Defaults returns the preferences used when none are saved.
 func Defaults() Prefs {
 	return Prefs{
+		Version:     1,
 		ColorScheme: "catppuccin-mocha",
 	}
 }

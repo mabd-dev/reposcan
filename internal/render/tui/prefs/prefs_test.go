@@ -20,13 +20,14 @@ func TestLoadPrefs(t *testing.T) {
 	tests := []struct {
 		name    string
 		content string
-		want    string
+		want    Prefs
 		wantErr error
 	}{
-		{"valid", `colorscheme = "dracula"`, "dracula", nil},
-		{"missing key keeps default", "# my notes\n", "catppuccin-mocha", nil},
-		{"invalid toml", "colorscheme = \"dracula\"\nbroken = [", "catppuccin-mocha", ErrPrefsCorrupted},
-		{"wrong type", "colorscheme = 5", "catppuccin-mocha", ErrPrefsCorrupted},
+		{"valid", "version = 2\ncolorscheme = \"dracula\"", Prefs{Version: 2, ColorScheme: "dracula"}, nil},
+		{"missing version keeps default", `colorscheme = "dracula"`, Prefs{Version: 1, ColorScheme: "dracula"}, nil},
+		{"missing keys keep defaults", "# my notes\n", Defaults(), nil},
+		{"invalid toml", "version = 2\ncolorscheme = \"dracula\"\nbroken = [", Defaults(), ErrPrefsCorrupted},
+		{"wrong type", "version = 2\ncolorscheme = 5", Defaults(), ErrPrefsCorrupted},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -42,8 +43,8 @@ func TestLoadPrefs(t *testing.T) {
 			if !errors.Is(err, tt.wantErr) {
 				t.Errorf("err = %v, want %v", err, tt.wantErr)
 			}
-			if got.ColorScheme != tt.want {
-				t.Errorf("ColorScheme = %q, want %q", got.ColorScheme, tt.want)
+			if got != tt.want {
+				t.Errorf("got %+v, want %+v", got, tt.want)
 			}
 
 			after, err := os.ReadFile(path)
@@ -89,7 +90,7 @@ func TestSavePrefs_RoundTrip(t *testing.T) {
 
 	// The first save creates the file, the second replaces it.
 	for _, scheme := range []string{"dracula", "nord"} {
-		want := Prefs{ColorScheme: scheme}
+		want := Prefs{Version: 2, ColorScheme: scheme}
 		if err := SavePrefs(want); err != nil {
 			t.Fatalf("save: %v", err)
 		}

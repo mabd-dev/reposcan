@@ -20,12 +20,16 @@ The file is in the same directory as `config.toml`:
 
 ## Keys
 
+- `version`
+  - Description: Format of this file, so future versions of `reposcan` can migrate it. Do not change it.
+  - Default: `1`
 - `colorscheme`
   - Description: Color scheme of the TUI. Press `ctrl+t` in the TUI to change it.
   - Default: `"catppuccin-mocha"`
   - Values: the file names in [internal/theme/base24-schemas](../internal/theme/base24-schemas), without `.yaml`. Names are case-sensitive.
 
 ```toml
+version = 1
 colorscheme = 'dracula'
 ```
 
