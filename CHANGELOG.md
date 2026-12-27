@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+## [1.5.0] - 2026-12-28
+
 ### ⚠️ Breaking Changes
 - `output.colorscheme` in `config.toml` is no longer used. The TUI now saves the color scheme in its own file, `~/.config/reposcan/tui-prefs.toml`.
   - After upgrading, the color scheme resets to `catppuccin-mocha`. Press `ctrl+t` in the TUI to pick yours again.
