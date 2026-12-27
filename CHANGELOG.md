@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
   - Changing the color scheme no longer rewrites `config.toml`, so your comments and formatting are kept.
 
 ### Changes
+- ci/coverage-gate: CI fails when a package has less than 90% test coverage, except the root package and `cmd/gen_schemes` by @mabd-dev in [#128](https://github.com/mabd-dev/reposcan/pull/128)
 - test/table-config-opens-tui: test that an old `config.toml` with `type = "table"` still opens the interactive TUI by @mabd-dev in [#127](https://github.com/mabd-dev/reposcan/pull/127)
 - feat/tuiPrefs: save the TUI color scheme in `tui-prefs.toml` instead of `config.toml` by @mabd-dev in [#125](https://github.com/mabd-dev/reposcan/pull/125)
 - ci/windows-jj-unzip: Windows CI unpacks jj with the built-in `tar.exe`, since Git for Windows no longer ships `unzip` by @mabd-dev in [#126](https://github.com/mabd-dev/reposcan/pull/126)
