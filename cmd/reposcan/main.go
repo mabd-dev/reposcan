@@ -40,5 +40,4 @@ func addRootFlags(cmd *cobra.Command) {
 	flags.IntP("max-workers", "w", 0, "Number of concurrent git checks")
 	flags.Bool("debug", false, "Enable/Disable debug mode")
 	flags.Bool("no-telemetry", false, "Enable/Disable sending telemetry")
-	// flags.StringP("colorscheme", "", "", "Used only if 'output' is 'interactive'")
 }

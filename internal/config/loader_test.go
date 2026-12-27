@@ -7,16 +7,15 @@ import (
 	"testing"
 )
 
-func TestUpdateConfigsAndLoad_RoundTrip(t *testing.T) {
+func TestWriteToFileAndLoad_RoundTrip(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "reposcan", "config.toml")
 	want := Defaults()
 	want.Roots = []string{"/tmp/a", "/tmp/b"}
 	want.DirIgnore = []string{"**/node_modules/**", "**/.git/**"}
 	want.Only = OnlyUnpulled
 	want.Output = Output{
-		Type:            OutputJson,
-		JSONPath:        "/tmp/out",
-		ColorSchemeName: "catppuccin-latte",
+		Type:     OutputJson,
+		JSONPath: "/tmp/out",
 	}
 	want.CountStashAsDirty = true
 	want.MaxWorkers = 16
@@ -24,8 +23,8 @@ func TestUpdateConfigsAndLoad_RoundTrip(t *testing.T) {
 	want.NoTelemetry = true
 	want.Version = 2
 
-	if err := UpdateConfigs(want, path); err != nil {
-		t.Fatalf("update configs: %v", err)
+	if err := writeToFile(want, path); err != nil {
+		t.Fatalf("write configs: %v", err)
 	}
 
 	var got Config
@@ -44,7 +43,7 @@ func TestLoad_WhenFileIsMissing_ReturnsError(t *testing.T) {
 	}
 }
 
-func TestUpdateConfigs_WhenMarshalFails_ReturnsError(t *testing.T) {
+func TestWriteToFile_WhenMarshalFails_ReturnsError(t *testing.T) {
 	marshalErr := errors.New("marshal failed")
 	originalMarshal := tomlMarshal
 	tomlMarshal = func(any) ([]byte, error) {
@@ -54,7 +53,7 @@ func TestUpdateConfigs_WhenMarshalFails_ReturnsError(t *testing.T) {
 		tomlMarshal = originalMarshal
 	})
 
-	err := UpdateConfigs(Defaults(), filepath.Join(t.TempDir(), "config.toml"))
+	err := writeToFile(Defaults(), filepath.Join(t.TempDir(), "config.toml"))
 	if !errors.Is(err, marshalErr) {
 		t.Fatalf("expected marshal error, got %v", err)
 	}

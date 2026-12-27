@@ -23,10 +23,6 @@ func writeToFile(config Config, path string) error {
 	return utils.WriteToFile(data, path)
 }
 
-func UpdateConfigs(configs Config, path string) error {
-	return writeToFile(configs, path)
-}
-
 // Load reads a TOML configuration file from path into conf.
 func Load(conf *Config, path string) error {
 	b, err := os.ReadFile(path)
