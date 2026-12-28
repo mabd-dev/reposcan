@@ -14,16 +14,14 @@ type repoResult struct {
 	Include  bool
 }
 
+// GetRepoStatesConcurrent checks repos using maxWorkers goroutines.
+// maxWorkers must be >= 1, which config.Validate enforces.
 func GetRepoStatesConcurrent(
 	repos []RepoInfo,
 	registry *Registry,
 	maxWorkers int,
 	opts ScanOptions,
 ) ([]report.RepoState, []string) {
-	if maxWorkers <= 0 {
-		maxWorkers = 1
-	}
-
 	states := []report.RepoState{}
 	warnings := []string{}
 
