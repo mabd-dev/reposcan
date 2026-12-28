@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+- fix/config-loading-followups: move the mapping of the pre-v1.3.7 `output.type = "table"` to interactive into the config loader and test it (no behavior change), and correct `docs/config-loading.md`: reading `config.toml` fails a run only on a home directory or stat error by @frittlechasm in [#123](https://github.com/mabd-dev/reposcan/pull/123)
+
 ## [1.5.0] - 2026-12-28
 
 ### ⚠️ Breaking Changes
