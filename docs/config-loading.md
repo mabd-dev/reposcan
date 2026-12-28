@@ -33,7 +33,7 @@ flowchart TD
   - Nothing is scanned or rendered, whatever the output type. CLI flags cannot work around it.
   - A parse error is invalid TOML or a value of the wrong type, for example `maxWorkers = "abc"`. The message shows the file, line, column and offending lines.
   - Unknown keys are ignored.
-  - A failed write of the default config, when the file is missing, is ignored.
+  - A failed write of the default config, when the file is missing, prints a warning to stderr and the run continues with the defaults.
 - Validation runs once, after flags are applied.
   - A flag can replace a bad config value, for example `reposcan -r ~/Code` when `roots` in the config points to a missing directory.
 - Errors are returned to `Execute()`, which prints `Error: ...` and exits with status 1.

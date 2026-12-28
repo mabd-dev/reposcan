@@ -358,6 +358,14 @@ for o in json interactive none; do
   assert_eq "malformed config.toml prints no report with -o $o" "" "$out"
   grep -q 'toml:' "$TMP/malformed.err" && ok "malformed config.toml shows the parse error with -o $o" || bad "malformed config.toml shows the parse error with -o $o"
 done
+
+# a default config.toml that can't be written is a warning on stderr; the scan still runs.
+# The symlink into a missing dir makes the write fail even when running as root.
+rm -f "$CFG"; ln -s "$TMP/no-such-dir/config.toml" "$CFG"
+out=$("$BIN" --no-telemetry -r "$FIX" -o json -f all 2>"$TMP/unwritable.err"); code=$?
+assert_eq "unwritable config.toml still exits 0" "0" "$code"
+assert_eq "unwritable config.toml keeps stdout valid JSON" "$N_ALL" "$(jq '.repoStates | length' <<<"$out")"
+grep -q 'Warning: .*config.toml' "$TMP/unwritable.err" && ok "unwritable config.toml warns on stderr" || bad "unwritable config.toml warns on stderr"
 reset_config
 
 mkdir -p "$TMP/perm/locked"; chmod 000 "$TMP/perm/locked"
