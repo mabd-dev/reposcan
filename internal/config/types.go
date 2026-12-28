@@ -8,7 +8,7 @@ import (
 // Values may come from a config file and/or be overridden by CLI flags.
 type Config struct {
 	Roots     []string   `toml:"roots,omitempty"`
-	DirIgnore []string   `toml:"dirignore,omitempty"`
+	DirIgnore []string   `toml:"dirIgnore,omitempty"`
 	Only      OnlyFilter `toml:"only,omitempty"`
 
 	Output Output `toml:"output"`

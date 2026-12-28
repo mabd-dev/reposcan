@@ -218,6 +218,15 @@ func TestCreateOrReadConfigs_PartialFileKeepsDefaults(t *testing.T) {
 			},
 		},
 		{
+			name: "lowercase dirignore from older config files still works",
+			toml: `dirignore = ["**/app/**"]`,
+			check: func(t *testing.T, got Config) {
+				if strings.Join(got.DirIgnore, ",") != "**/app/**" {
+					t.Errorf("dirIgnore = %v, want only [**/app/**]", got.DirIgnore)
+				}
+			},
+		},
+		{
 			name: "explicit empty dirIgnore clears defaults",
 			toml: "dirIgnore = []",
 			check: func(t *testing.T, got Config) {
