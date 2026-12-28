@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 - `maxWorkers` (`-w, --max-workers`) must be at least 1. Zero or a negative value now stops the run with exit code 1. Before, it silently ran with 1 worker.
 
 ### Changes
+- fix/dirIgnoreSpelling: a newly created `config.toml` spells the key `dirIgnore`, matching the docs, instead of `dirignore`. Existing configs with `dirignore` still work by @mabd-dev in [#133](https://github.com/mabd-dev/reposcan/pull/133)
 - fix/validateMaxWorkers: reject `maxWorkers` below 1 in config validation instead of falling back to 1 by @mabd-dev in [#132](https://github.com/mabd-dev/reposcan/pull/132)
 - fix/configWriteWarning: print a warning to stderr when the default `config.toml` cannot be created. The scan still runs with the defaults by @mabd-dev in [#131](https://github.com/mabd-dev/reposcan/pull/131)
 - fix/malformedConfigError: a `config.toml` that cannot be read or parsed stops the run and shows the error with its position, instead of being silently ignored by @mabd-dev in [#130](https://github.com/mabd-dev/reposcan/pull/130)

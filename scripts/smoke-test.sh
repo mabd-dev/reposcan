@@ -306,7 +306,7 @@ only = "stash"
 countStashAsDirty = false
 maxWorkers = 8
 no-telemetry = true
-dirignore = ["**/node_modules/**"]
+dirIgnore = ["**/node_modules/**"]
 [output]
 type = "json"
 EOF
@@ -321,13 +321,13 @@ assert_eq "countStashAsDirty=true adds stash-only repos to dirty" "$((N_DIRTY+1)
 sed -i.bak 's/countStashAsDirty = true/countStashAsDirty = false/' "$CFG"
 
 assert_eq '$VAR expansion in config roots' "$N_ALL" \
-  "$(FIXROOT="$FIX" sh -c "printf 'version=1\nroots=[\"\$FIXROOT\"]\nonly=\"all\"\nno-telemetry=true\ndirignore=[\"**/node_modules/**\"]\n[output]\ntype=\"json\"\n' > '$CFG'"; \
+  "$(FIXROOT="$FIX" sh -c "printf 'version=1\nroots=[\"\$FIXROOT\"]\nonly=\"all\"\nno-telemetry=true\ndirIgnore=[\"**/node_modules/**\"]\n[output]\ntype=\"json\"\n' > '$CFG'"; \
      FIXROOT="$FIX" "$BIN" 2>/dev/null | jq '.repoStates | length')"
 
 # ~ is the sandbox HOME, so these repos live under it
 $G init -q "$HOME/code/tilde"
 $G init -q "$HOME/code/skip/ignored"
-printf 'version=1\nroots=["~/code"]\nonly="all"\nno-telemetry=true\ndirignore=["~/code/skip/**"]\n[output]\ntype="json"\n' > "$CFG"
+printf 'version=1\nroots=["~/code"]\nonly="all"\nno-telemetry=true\ndirIgnore=["~/code/skip/**"]\n[output]\ntype="json"\n' > "$CFG"
 assert_eq '~ expansion in config roots + dirIgnore' "tilde" \
   "$("$BIN" 2>/dev/null | jq -r '.repoStates[].repo' | tr '\n' ' ' | sed 's/ $//')"
 assert_eq '~ expansion in an unexpanded --root value' "ignored tilde" \
