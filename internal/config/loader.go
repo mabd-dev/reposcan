@@ -51,8 +51,10 @@ func CreateOrReadConfigs(path string) (Config, error) {
 		if err := Load(&configs, path); err != nil {
 			return Config{}, describeLoadError(path, err)
 		}
-	} else {
-		writeToFile(configs, path)
+	} else if err := writeToFile(configs, path); err != nil {
+		// The defaults still work without a file, so warn and continue.
+		// stderr keeps the JSON report on stdout valid.
+		fmt.Fprintf(os.Stderr, "Warning: could not create config file %s: %v\n", path, err)
 	}
 	// "table" was the default before v1.3.7 and may still be in older config files.
 	if configs.Output.Type == OutputTable {
