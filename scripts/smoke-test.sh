@@ -349,6 +349,7 @@ section "error handling"
 "$BIN" --no-telemetry --bogus-flag                >/dev/null 2>&1; assert_eq "unknown flag exits 1"          "1" "$?"
 "$BIN" --no-telemetry bogus-subcommand            >/dev/null 2>&1; assert_eq "unknown subcommand exits 1"    "1" "$?"
 "$BIN" --no-telemetry -r "$FIX" --stale-days -1   >/dev/null 2>&1; assert_eq "negative --stale-days exits 1" "1" "$?"
+"$BIN" --no-telemetry -r "$FIX" -o json -w 0      >/dev/null 2>&1; assert_eq "zero --max-workers exits 1"    "1" "$?"
 
 # a malformed config.toml stops every output: error on stderr, nothing on stdout
 printf 'not = valid toml [[[\n' > "$CFG"
