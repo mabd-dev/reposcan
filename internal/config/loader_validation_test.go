@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -260,5 +261,98 @@ func TestCreateOrReadConfigs_PartialFileKeepsDefaults(t *testing.T) {
 			}
 			tt.check(t, got)
 		})
+	}
+}
+
+func TestCreateOrReadConfigs_InvalidFile_ReturnsError(t *testing.T) {
+	tests := []struct {
+		name string
+		toml string
+		// want lists what the message must contain besides the file path.
+		want []string
+	}{
+		{
+			name: "syntax error",
+			toml: "only = \"all\"\nroots = = [\"/x\"]\n",
+			want: []string{"line 2", "column 9", "toml:", "roots = = "},
+		},
+		{
+			name: "unclosed array",
+			toml: "roots = [",
+			want: []string{"line 1", "toml:"},
+		},
+		{
+			name: "wrong value type",
+			toml: "only = \"all\"\nmaxWorkers = \"abc\"\n",
+			want: []string{"line 2", "toml:", "maxWorkers"},
+		},
+		{
+			name: "output as a string, the format before [output]",
+			toml: "output = \"json\"\n",
+			want: []string{"line 1", "toml:", "output"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "config.toml")
+			if err := os.WriteFile(path, []byte(tt.toml), 0o644); err != nil {
+				t.Fatal(err)
+			}
+
+			_, err := CreateOrReadConfigs(path)
+			if err == nil {
+				t.Fatal("expected an error, got nil")
+			}
+			for _, want := range append(tt.want, path) {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("error does not mention %q:\n%v", want, err)
+				}
+			}
+
+			after, readErr := os.ReadFile(path)
+			if readErr != nil || string(after) != tt.toml {
+				t.Errorf("config file changed: %q, err = %v", after, readErr)
+			}
+		})
+	}
+}
+
+func TestCreateOrReadConfigs_UnreadableFile_ReturnsError(t *testing.T) {
+	// A directory exists but cannot be read as a file, on every platform.
+	path := t.TempDir()
+	_, err := CreateOrReadConfigs(path)
+	if err == nil || !strings.Contains(err.Error(), path) {
+		t.Fatalf("expected an error mentioning %s, got %v", path, err)
+	}
+}
+
+// Files that are valid TOML must keep loading, even with nothing useful in them.
+func TestCreateOrReadConfigs_HarmlessFile_Loads(t *testing.T) {
+	tests := []struct{ name, toml string }{
+		{name: "empty", toml: ""},
+		{name: "only comments", toml: "# nothing here\n"},
+		{name: "unknown keys", toml: "nope = 1\n[other]\nkey = \"x\"\n"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "config.toml")
+			if err := os.WriteFile(path, []byte(tt.toml), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			got, err := CreateOrReadConfigs(path)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if want := Defaults(); !reflect.DeepEqual(got, want) {
+				t.Fatalf("got %+v, want defaults %+v", got, want)
+			}
+		})
+	}
+}
+
+func TestCreateOrReadConfigs_SampleConfigLoads(t *testing.T) {
+	if _, err := CreateOrReadConfigs(filepath.Join("..", "..", "sample", "config.toml")); err != nil {
+		t.Fatalf("sample config does not load: %v", err)
 	}
 }

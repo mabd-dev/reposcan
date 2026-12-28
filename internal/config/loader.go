@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"os"
 
@@ -34,7 +35,8 @@ func Load(conf *Config, path string) error {
 
 // CreateOrReadConfigs loads configuration from the user's home directory.
 // If the config file does not exist, it writes a Defaults() config to disk
-// and returns that default configuration.
+// and returns that default configuration. A file that cannot be read or parsed
+// is an error, so a run never continues with half-applied settings.
 func CreateOrReadConfigs(path string) (Config, error) {
 	configFileExists, err := utils.FileExists(path)
 	if err != nil {
@@ -46,7 +48,9 @@ func CreateOrReadConfigs(path string) (Config, error) {
 	// A key present in the file replaces the default, so `dirIgnore = []` still clears it.
 	configs := Defaults()
 	if configFileExists {
-		Load(&configs, path)
+		if err := Load(&configs, path); err != nil {
+			return Config{}, describeLoadError(path, err)
+		}
 	} else {
 		writeToFile(configs, path)
 	}
@@ -57,4 +61,16 @@ func CreateOrReadConfigs(path string) (Config, error) {
 
 	return configs, nil
 
+}
+
+// describeLoadError adds the config path to err and, for TOML errors, the
+// position and an excerpt of the offending lines.
+func describeLoadError(path string, err error) error {
+	var decodeErr *toml.DecodeError
+	if errors.As(err, &decodeErr) {
+		line, column := decodeErr.Position()
+		return fmt.Errorf("invalid config file %s (line %d, column %d): %w\n\n%s",
+			path, line, column, err, decodeErr.String())
+	}
+	return fmt.Errorf("failed to load config file %s: %w", path, err)
 }
