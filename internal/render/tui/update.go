@@ -4,9 +4,9 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/mabd-dev/reposcan/internal/config"
 	"github.com/mabd-dev/reposcan/internal/logger"
 	"github.com/mabd-dev/reposcan/internal/render/tui/alerts"
+	"github.com/mabd-dev/reposcan/internal/render/tui/prefs"
 	"github.com/mabd-dev/reposcan/internal/theme"
 )
 
@@ -124,22 +124,16 @@ func (m Model) updateColorSchemeSwitcher(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if schemeID := m.colorSchemeSwitcher.SelectedSchemeID(); schemeID != "" && schemeID != m.theme.Colors.ID {
 		newColors, err := theme.CreateColors(schemeID)
 		if err != nil {
-			logger.Error("Failed to create new theme from name '%v': %v", schemeID, err)
+			logger.Error("failed to create new theme", "name", schemeID, "error", err)
 			return m, nil
 		}
-		cfgFullPath, err := config.DefaultPaths().GetConfigFullPath()
-		if err != nil {
-			logger.Error("Failed to get config full path : %v", err)
+		newPrefs := m.prefs
+		newPrefs.ColorScheme = schemeID
+		if err := prefs.SavePrefs(newPrefs); err != nil {
+			logger.Error("failed to save tui prefs", "error", err)
 			return m, nil
 		}
-		oldColorSchemeID := m.theme.Colors.ID
-		m.configs.Output.ColorSchemeName = schemeID
-		err = config.UpdateConfigs(m.configs, cfgFullPath)
-		if err != nil {
-			m.configs.Output.ColorSchemeName = oldColorSchemeID
-			logger.Error("failed to save new configs in config.toml: %v", err)
-			return m, nil
-		}
+		m.prefs = newPrefs
 
 		m.theme = theme.Theme{
 			Colors: newColors,

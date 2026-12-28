@@ -1,6 +1,7 @@
 package reposcan
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -10,9 +11,13 @@ import (
 	"github.com/mabd-dev/reposcan/internal/render/file"
 	"github.com/mabd-dev/reposcan/internal/render/stdout"
 	"github.com/mabd-dev/reposcan/internal/render/tui"
+	"github.com/mabd-dev/reposcan/internal/render/tui/prefs"
 	"github.com/mabd-dev/reposcan/internal/telemetry"
 	"github.com/spf13/cobra"
 )
+
+// renderTUI is a variable so tests can replace the interactive TUI.
+var renderTUI = tui.Render
 
 // RootCmd is the root Cobra command implementing the reposcan CLI.
 // It loads configuration, applies flags, runs the scan, and renders output.
@@ -67,7 +72,6 @@ var RootCmd = &cobra.Command{
 //   - json-output-path     		: directory to write JSON report files
 //   - max-workers (-w)     		: number of concurrent git checks
 //   - debug (--debug)      		: enable/disable debug mode
-//   - colorscheme (--colorscheme)  : enable/disable debug mode
 //   - no-telemetry					: enable/disable sending telemetry data
 func readFlags(cmd *cobra.Command, configs *config.Config) error {
 	flags := cmd.Flags()
@@ -128,13 +132,6 @@ func readFlags(cmd *cobra.Command, configs *config.Config) error {
 		configs.Output.JSONPath = jsonOutputPath
 	}
 
-	// Read output colorscheme
-	// colorscheme, err := cmd.Flags().GetString("colorscheme")
-	// if err != nil {
-	// 	return err
-	// }
-	// (*configs).Output.ColorSchemeName = colorscheme
-
 	if flags.Changed("max-workers") {
 		maxWorkers, err := flags.GetInt("max-workers")
 		if err != nil {
@@ -176,7 +173,7 @@ func run(configs config.Config) error {
 			return err
 		}
 	case config.OutputInteractive:
-		if err := tui.Render(report, configs); err != nil {
+		if err := renderTUI(report, configs, loadTuiPrefs()); err != nil {
 			return fmt.Errorf("tui error: %w", err)
 		}
 	case config.OutputNone:
@@ -192,4 +189,21 @@ func run(configs config.Config) error {
 	}
 
 	return nil
+}
+
+// loadTuiPrefs returns the saved TUI prefs, creating the file with defaults if
+// it does not exist. Prefs never block the TUI: any other error is logged and
+// the defaults are used for this run, leaving the file unchanged.
+func loadTuiPrefs() prefs.Prefs {
+	p, err := prefs.LoadPrefs()
+	switch {
+	case err == nil:
+	case errors.Is(err, prefs.ErrPrefsNotFound):
+		if err := prefs.SavePrefs(p); err != nil {
+			logger.Error("failed to create tui prefs", "error", err)
+		}
+	default:
+		logger.Error("failed to load tui prefs, using defaults", "error", err)
+	}
+	return p
 }

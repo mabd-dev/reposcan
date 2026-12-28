@@ -6,6 +6,20 @@ All notable changes to this project will be documented in this file.
 ## Unreleased
 
 - fix/config-loading-followups: move the mapping of the pre-v1.3.7 `output.type = "table"` to interactive into the config loader and test it (no behavior change), and correct `docs/config-loading.md`: reading `config.toml` fails a run only on a home directory or stat error by @frittlechasm in [#123](https://github.com/mabd-dev/reposcan/pull/123)
+
+## [1.5.0] - 2026-12-28
+
+### ⚠️ Breaking Changes
+- `output.colorscheme` in `config.toml` is no longer used. The TUI now saves the color scheme in its own file, `~/.config/reposcan/tui-prefs.toml`.
+  - After upgrading, the color scheme resets to `catppuccin-mocha`. Press `ctrl+t` in the TUI to pick yours again.
+  - You can delete `colorscheme` from `config.toml`. Leaving it there does no harm.
+  - Changing the color scheme no longer rewrites `config.toml`, so your comments and formatting are kept.
+
+### Changes
+- ci/coverage-gate: CI fails when a package has less than 90% test coverage, except the root package and `cmd/gen_schemes` by @mabd-dev in [#128](https://github.com/mabd-dev/reposcan/pull/128)
+- test/table-config-opens-tui: test that an old `config.toml` with `type = "table"` still opens the interactive TUI by @mabd-dev in [#127](https://github.com/mabd-dev/reposcan/pull/127)
+- feat/tuiPrefs: save the TUI color scheme in `tui-prefs.toml` instead of `config.toml` by @mabd-dev in [#125](https://github.com/mabd-dev/reposcan/pull/125)
+- ci/windows-jj-unzip: Windows CI unpacks jj with the built-in `tar.exe`, since Git for Windows no longer ships `unzip` by @mabd-dev in [#126](https://github.com/mabd-dev/reposcan/pull/126)
 - ci/windows-release-binaries: release workflow also builds a `windows/amd64` binary by @anisayakmitra-in in [#122](https://github.com/mabd-dev/reposcan/pull/122)
 - docs/windows-support-guide: document Windows installation, shell usage and config paths by @anisayakmitra-in in [#121](https://github.com/mabd-dev/reposcan/pull/121)
 - fix/config-startup-flow: `--help`, `version` and `update` work with a broken config.toml, `--help` no longer shows config values as defaults, and CLI flags can override invalid config values by @frittlechasm in [#104](https://github.com/mabd-dev/reposcan/pull/104)

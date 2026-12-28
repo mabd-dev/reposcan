@@ -18,7 +18,7 @@ flowchart TD
     V -->|valid| H{output}
     H -->|json| J["print report"]
     H -->|none| N["print nothing"]
-    H -->|interactive| I["tui.Render"]
+    H -->|interactive| P["load tui-prefs.toml<br/>(defaults on any error)"] --> I["tui.Render"]
     I -->|error| R1
     I --> W
     J --> W
@@ -38,6 +38,7 @@ flowchart TD
 - Validation runs once, after flags are applied.
   - A flag can replace a bad config value, for example `reposcan -r ~/Code` when `roots` in the config points to a missing directory.
 - Errors are returned to `Execute()`, which prints `Error: ...` and exits with status 1.
+- `tui-prefs.toml` is separate from the config: only interactive output reads it, and its errors are logged, not returned. See [tui-prefs.md](tui-prefs.md).
 
 ## Flag defaults and `--help`
 
