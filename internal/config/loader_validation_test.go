@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -87,7 +88,7 @@ func TestCreateOrReadConfigs_ReadsExistingFile(t *testing.T) {
 
 // The config path is resolved from the home dir and read as-is, so writes
 // must use it as-is too. A home dir with a literal "$" used to be
-// env-expanded on write only, sending new configs and saved themes to a
+// env-expanded on write only, sending new configs to a
 // different file than the one read back.
 func TestCreateOrReadConfigs_HomeWithDollarSign(t *testing.T) {
 	home := filepath.Join(t.TempDir(), "dev$REPOSCAN_TEST_VAR")
@@ -107,18 +108,36 @@ func TestCreateOrReadConfigs_HomeWithDollarSign(t *testing.T) {
 		t.Fatalf("expected config created at %s: %v", cfgPath, err)
 	}
 
-	// A saved change (e.g. a theme picked in the TUI) must be read back.
+	// A written change must be read back.
 	cfg := Defaults()
-	cfg.Output.ColorSchemeName = "dracula"
-	if err := UpdateConfigs(cfg, cfgPath); err != nil {
-		t.Fatalf("update: %v", err)
+	cfg.MaxWorkers = 3
+	if err := writeToFile(cfg, cfgPath); err != nil {
+		t.Fatalf("write: %v", err)
 	}
 	got, err := CreateOrReadConfigs(cfgPath)
 	if err != nil {
 		t.Fatalf("read back: %v", err)
 	}
-	if got.Output.ColorSchemeName != "dracula" {
-		t.Fatalf("expected saved colorscheme to be read back, got %q", got.Output.ColorSchemeName)
+	if got.MaxWorkers != 3 {
+		t.Fatalf("expected written maxWorkers to be read back, got %d", got.MaxWorkers)
+	}
+}
+
+// Config files written before the theme moved to tui-prefs.toml still have
+// output.colorscheme. It must be ignored without affecting the other keys.
+func TestCreateOrReadConfigs_IgnoresOldColorscheme(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.toml")
+	content := "[output]\ncolorscheme = 'dracula'\ntype = 'json'\n\n[tui]\nshowVCS = false\n"
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := CreateOrReadConfigs(path)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got.Output.Type != OutputJson || got.ShowVCSColumn() {
+		t.Fatalf("keys after colorscheme not loaded: %+v", got)
 	}
 }
 
@@ -199,6 +218,15 @@ func TestCreateOrReadConfigs_PartialFileKeepsDefaults(t *testing.T) {
 			},
 		},
 		{
+			name: "lowercase dirignore from older config files still works",
+			toml: `dirignore = ["**/app/**"]`,
+			check: func(t *testing.T, got Config) {
+				if strings.Join(got.DirIgnore, ",") != "**/app/**" {
+					t.Errorf("dirIgnore = %v, want only [**/app/**]", got.DirIgnore)
+				}
+			},
+		},
+		{
 			name: "explicit empty dirIgnore clears defaults",
 			toml: "dirIgnore = []",
 			check: func(t *testing.T, got Config) {
@@ -219,6 +247,16 @@ func TestCreateOrReadConfigs_PartialFileKeepsDefaults(t *testing.T) {
 				}
 			},
 		},
+		{
+			// run() has no case for "table", so an unmapped value prints nothing.
+			name: "pre-v1.3.7 output type table maps to interactive",
+			toml: "[output]\ntype = \"table\"",
+			check: func(t *testing.T, got Config) {
+				if got.Output.Type != OutputInteractive {
+					t.Errorf("output = %q, want %q", got.Output.Type, OutputInteractive)
+				}
+			},
+		},
 	}
 
 	for _, tt := range tests {
@@ -232,5 +270,98 @@ func TestCreateOrReadConfigs_PartialFileKeepsDefaults(t *testing.T) {
 			}
 			tt.check(t, got)
 		})
+	}
+}
+
+func TestCreateOrReadConfigs_InvalidFile_ReturnsError(t *testing.T) {
+	tests := []struct {
+		name string
+		toml string
+		// want lists what the message must contain besides the file path.
+		want []string
+	}{
+		{
+			name: "syntax error",
+			toml: "only = \"all\"\nroots = = [\"/x\"]\n",
+			want: []string{"line 2", "column 9", "toml:", "roots = = "},
+		},
+		{
+			name: "unclosed array",
+			toml: "roots = [",
+			want: []string{"line 1", "toml:"},
+		},
+		{
+			name: "wrong value type",
+			toml: "only = \"all\"\nmaxWorkers = \"abc\"\n",
+			want: []string{"line 2", "toml:", "maxWorkers"},
+		},
+		{
+			name: "output as a string, the format before [output]",
+			toml: "output = \"json\"\n",
+			want: []string{"line 1", "toml:", "output"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "config.toml")
+			if err := os.WriteFile(path, []byte(tt.toml), 0o644); err != nil {
+				t.Fatal(err)
+			}
+
+			_, err := CreateOrReadConfigs(path)
+			if err == nil {
+				t.Fatal("expected an error, got nil")
+			}
+			for _, want := range append(tt.want, path) {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("error does not mention %q:\n%v", want, err)
+				}
+			}
+
+			after, readErr := os.ReadFile(path)
+			if readErr != nil || string(after) != tt.toml {
+				t.Errorf("config file changed: %q, err = %v", after, readErr)
+			}
+		})
+	}
+}
+
+func TestCreateOrReadConfigs_UnreadableFile_ReturnsError(t *testing.T) {
+	// A directory exists but cannot be read as a file, on every platform.
+	path := t.TempDir()
+	_, err := CreateOrReadConfigs(path)
+	if err == nil || !strings.Contains(err.Error(), path) {
+		t.Fatalf("expected an error mentioning %s, got %v", path, err)
+	}
+}
+
+// Files that are valid TOML must keep loading, even with nothing useful in them.
+func TestCreateOrReadConfigs_HarmlessFile_Loads(t *testing.T) {
+	tests := []struct{ name, toml string }{
+		{name: "empty", toml: ""},
+		{name: "only comments", toml: "# nothing here\n"},
+		{name: "unknown keys", toml: "nope = 1\n[other]\nkey = \"x\"\n"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "config.toml")
+			if err := os.WriteFile(path, []byte(tt.toml), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			got, err := CreateOrReadConfigs(path)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if want := Defaults(); !reflect.DeepEqual(got, want) {
+				t.Fatalf("got %+v, want defaults %+v", got, want)
+			}
+		})
+	}
+}
+
+func TestCreateOrReadConfigs_SampleConfigLoads(t *testing.T) {
+	if _, err := CreateOrReadConfigs(filepath.Join("..", "..", "sample", "config.toml")); err != nil {
+		t.Fatalf("sample config does not load: %v", err)
 	}
 }

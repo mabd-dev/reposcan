@@ -8,7 +8,7 @@ import (
 // Values may come from a config file and/or be overridden by CLI flags.
 type Config struct {
 	Roots     []string   `toml:"roots,omitempty"`
-	DirIgnore []string   `toml:"dirignore,omitempty"`
+	DirIgnore []string   `toml:"dirIgnore,omitempty"`
 	Only      OnlyFilter `toml:"only,omitempty"`
 
 	Output Output `toml:"output"`
@@ -27,6 +27,11 @@ type Config struct {
 
 	// Max git checker workers
 	MaxWorkers int `toml:"maxWorkers"`
+
+	// OutputTypeFromLegacyTable records that config.toml still says
+	// output.type = "table", which meant the TUI before v1.3.7. Such a config
+	// keeps the TUI instead of falling back to the plain-text table.
+	OutputTypeFromLegacyTable bool `toml:"-"`
 
 	// Debug if true, enable logging to a file in [DefaultLogFileDir]
 	Debug       bool `toml:"debug"`

@@ -131,6 +131,11 @@ Config-backed flags are registered with zero values, and `readFlags` applies onl
 - Do not register them with real defaults: `--help` would show values that the user's config overrides.
 - Only the root command reads `config.toml`, and it validates once after flags are applied. See [docs/config-loading.md](docs/config-loading.md).
 
+### TUI Preferences
+State the user changes inside the TUI (e.g. the color scheme) is saved in `~/.config/reposcan/tui-prefs.toml` by `internal/render/tui/prefs`, not in `config.toml`.
+- The TUI must never write `config.toml`: it would drop the user's comments and make that run's CLI flags permanent.
+- Prefs errors are logged and defaults are used, they never stop the TUI. See [docs/tui-prefs.md](docs/tui-prefs.md).
+
 ### Git Detection
 `scan.isGitRepo` checks for `.git` as either:
 1. A directory (normal repos)

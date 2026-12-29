@@ -3,9 +3,7 @@ package config
 import (
 	"github.com/mabd-dev/reposcan/internal/logger"
 	"github.com/mabd-dev/reposcan/internal/render/stdout"
-	"github.com/mabd-dev/reposcan/internal/theme"
 	"github.com/mabd-dev/reposcan/internal/utils"
-	"slices"
 	"strconv"
 	"strings"
 )
@@ -84,6 +82,14 @@ func Validate(config Config) ValidationResult {
 		errors = append(errors, issue)
 	}
 
+	if config.MaxWorkers < 1 {
+		issue := Issue{
+			Field:   "maxWorkers",
+			Message: "maxWorkers=" + strconv.Itoa(config.MaxWorkers) + " must be >= 1",
+		}
+		errors = append(errors, issue)
+	}
+
 	if config.StaleDays < 0 {
 		issue := Issue{
 			Field:   "staleDays",
@@ -114,17 +120,6 @@ func Validate(config Config) ValidationResult {
 			issue := Issue{
 				Field:   "jsonOutputPath",
 				Message: "output path '" + jsonPath + "' does not exists!",
-			}
-			warnings = append(warnings, issue)
-		}
-	}
-
-	colorscheme := strings.ToLower(strings.TrimSpace(config.Output.ColorSchemeName))
-	if len(colorscheme) > 0 {
-		if !slices.Contains(theme.Schemes, colorscheme) {
-			issue := Issue{
-				Field:   "output.colorscheme",
-				Message: "colorscheme='" + config.Output.ColorSchemeName + "' is invalid",
 			}
 			warnings = append(warnings, issue)
 		}

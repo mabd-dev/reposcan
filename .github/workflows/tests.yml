@@ -45,7 +45,9 @@ jobs:
         curl -fsSL -o "$archive" "https://github.com/jj-vcs/jj/releases/download/v${JJ_VERSION}/jj-v${JJ_VERSION}-${target}.${ext}"
         mkdir -p "$RUNNER_TEMP/jj"
         if [ "$ext" = zip ]; then
-          unzip -q "$archive" -d "$RUNNER_TEMP/jj"
+          # Git Bash has no unzip since Git for Windows 2.56.1.windows.2, and its
+          # own tar can't read zips. Windows' tar.exe (bsdtar) can.
+          "$SYSTEMROOT/System32/tar.exe" -xf "$archive" -C "$RUNNER_TEMP/jj"
         else
           tar -xzf "$archive" -C "$RUNNER_TEMP/jj"
         fi
@@ -64,6 +66,35 @@ jobs:
     - name: Smoke test (${{ matrix.go }})
       if: runner.os == 'Linux' || runner.os == 'macOS'
       run: ./scripts/smoke-test.sh
+
+    # Linux only: OS-specific code makes the numbers differ between runners.
+    # Packages listed in `exempt` may stay below the minimum.
+    - name: Check test coverage (min 90% per package)
+      if: runner.os == 'Linux'
+      shell: bash
+      env:
+        MIN_COVERAGE: 90
+      run: |
+        go test -cover ./... | tee "$RUNNER_TEMP/coverage.txt"
+        awk -v min="$MIN_COVERAGE" '
+          BEGIN {
+            mod = "github.com/mabd-dev/reposcan"
+            exempt[mod]; exempt[mod "/cmd/gen_schemes"]
+          }
+          /coverage: [0-9.]+% of statements/ {
+            pkg = ($1 == "ok") ? $2 : $1
+            sub(/.*coverage: /, "")
+            checked++
+            if (!(pkg in exempt) && $0 + 0 < min) {
+              printf "::error::%s has %s%% test coverage, minimum is %s%%\n", pkg, $0 + 0, min
+              failed = 1
+            }
+          }
+          END {
+            if (!checked) { print "::error::no coverage found in go test output"; failed = 1 }
+            exit failed
+          }
+        ' "$RUNNER_TEMP/coverage.txt"
 
     - name: Run Tests on Windows (${{ matrix.go }})
       if: runner.os == 'Windows'

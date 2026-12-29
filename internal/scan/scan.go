@@ -18,7 +18,7 @@ import (
 // - When we find a repo root, we SkipDir to avoid descending into nested repos (for now).
 func FindRepos(
 	roots []string,
-	dirignore []string,
+	dirIgnore []string,
 ) (repos []vcs.RepoInfo, warnings []string) {
 	expandedRoots := make([]string, 0, len(roots))
 	for _, root := range roots {
@@ -32,7 +32,7 @@ func FindRepos(
 
 	// The matcher needs expanded roots too, so root-anchored ("/...") patterns
 	// line up with the paths WalkDir reports.
-	matcher := NewIgnoreMatcher(expandedRoots, dirignore)
+	matcher := NewIgnoreMatcher(expandedRoots, dirIgnore)
 
 	visitedDir := map[string]struct{}{}
 

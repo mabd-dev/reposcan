@@ -5,7 +5,33 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+### ⚠️ Breaking Changes
+- A `config.toml` that cannot be read, is not valid TOML, or has a value of the wrong type now stops the run with exit code 1. Before, the error was ignored and the scan ran with only part of the config.
+  - The error shows the file, line and column to fix.
+  - This includes configs still using the old `output = "table"` format instead of the `[output]` table.
+- `maxWorkers` (`-w, --max-workers`) must be at least 1. Zero or a negative value now stops the run with exit code 1. Before, it silently ran with 1 worker.
+
+### Changes
+- fix/dirIgnoreSpelling: a newly created `config.toml` spells the key `dirIgnore`, matching the docs, instead of `dirignore`. Existing configs with `dirignore` still work by @mabd-dev in [#133](https://github.com/mabd-dev/reposcan/pull/133)
+- fix/validateMaxWorkers: reject `maxWorkers` below 1 in config validation instead of falling back to 1 by @mabd-dev in [#132](https://github.com/mabd-dev/reposcan/pull/132)
+- fix/configWriteWarning: print a warning to stderr when the default `config.toml` cannot be created. The scan still runs with the defaults by @mabd-dev in [#131](https://github.com/mabd-dev/reposcan/pull/131)
+- fix/malformedConfigError: a `config.toml` that cannot be read or parsed stops the run and shows the error with its position, instead of being silently ignored by @mabd-dev in [#130](https://github.com/mabd-dev/reposcan/pull/130)
+- fix/config-loading-followups: move the mapping of the pre-v1.3.7 `output.type = "table"` to interactive into the config loader and test it (no behavior change), and correct `docs/config-loading.md`: reading `config.toml` fails a run only on a home directory or stat error by @frittlechasm in [#123](https://github.com/mabd-dev/reposcan/pull/123)
 - fix/plain-table-output: restore the plain-text `table` output format, fall back to it when the default `interactive` output has no terminal (pipes, cron, CI), and reject an explicit `-o interactive` without a terminal with an actionable error by @Anshieee in [#89](https://github.com/mabd-dev/reposcan/issues/89)
+
+## [1.5.0] - 2026-12-28
+
+### ⚠️ Breaking Changes
+- `output.colorscheme` in `config.toml` is no longer used. The TUI now saves the color scheme in its own file, `~/.config/reposcan/tui-prefs.toml`.
+  - After upgrading, the color scheme resets to `catppuccin-mocha`. Press `ctrl+t` in the TUI to pick yours again.
+  - You can delete `colorscheme` from `config.toml`. Leaving it there does no harm.
+  - Changing the color scheme no longer rewrites `config.toml`, so your comments and formatting are kept.
+
+### Changes
+- ci/coverage-gate: CI fails when a package has less than 90% test coverage, except the root package and `cmd/gen_schemes` by @mabd-dev in [#128](https://github.com/mabd-dev/reposcan/pull/128)
+- test/table-config-opens-tui: test that an old `config.toml` with `type = "table"` still opens the interactive TUI by @mabd-dev in [#127](https://github.com/mabd-dev/reposcan/pull/127)
+- feat/tuiPrefs: save the TUI color scheme in `tui-prefs.toml` instead of `config.toml` by @mabd-dev in [#125](https://github.com/mabd-dev/reposcan/pull/125)
+- ci/windows-jj-unzip: Windows CI unpacks jj with the built-in `tar.exe`, since Git for Windows no longer ships `unzip` by @mabd-dev in [#126](https://github.com/mabd-dev/reposcan/pull/126)
 - ci/windows-release-binaries: release workflow also builds a `windows/amd64` binary by @anisayakmitra-in in [#122](https://github.com/mabd-dev/reposcan/pull/122)
 - docs/windows-support-guide: document Windows installation, shell usage and config paths by @anisayakmitra-in in [#121](https://github.com/mabd-dev/reposcan/pull/121)
 - fix/config-startup-flow: `--help`, `version` and `update` work with a broken config.toml, `--help` no longer shows config values as defaults, and CLI flags can override invalid config values by @frittlechasm in [#104](https://github.com/mabd-dev/reposcan/pull/104)

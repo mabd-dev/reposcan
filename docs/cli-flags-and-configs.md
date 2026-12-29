@@ -76,7 +76,7 @@ below are all available flags
   - Config: `output.type = "json" | "interactive" | "none"` (`table` in an older config file is still accepted and treated as `interactive`)
   - Description: Select how results are printed to stdout.
     - `table` (CLI): plain-text table with one row per repository.
-    - `interactive`: human-friendly table + details with keymaps actions. Requires a terminal. If stdout is not a terminal and `-o interactive` was not passed explicitly, the default or config `interactive` value falls back to `table`; an explicit `-o interactive` exits with an error suggesting `-o json` or `-o table`.
+    - `interactive`: human-friendly table + details with keymaps actions. Requires a terminal. When stdout is not a terminal, the default and a config `interactive` value fall back to `table`; an explicit `-o interactive` exits with an error suggesting `-o json` or `-o table`, and a config that still says `type = "table"` keeps the TUI it has always opened.
     - `json`: machine-readable JSON object.
     - `none`: print nothing to stdout.
   - Example: `reposcan -o json` or `reposcan -o table | less`
@@ -89,7 +89,7 @@ below are all available flags
 
 - `-w, --max-workers N`
   - Config: `maxWorkers = 16`
-  - Description: Concurrency for VCS state checks when scanning many repos.
+  - Description: Concurrency for VCS state checks when scanning many repos. Must be at least `1`; `0` or a negative value is an error and nothing is scanned.
   - Example: `reposcan -w 16`
 
 - `--debug true/false`

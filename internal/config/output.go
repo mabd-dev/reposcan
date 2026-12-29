@@ -6,9 +6,8 @@ import (
 )
 
 type Output struct {
-	Type            OutputFormat `toml:"type"`
-	JSONPath        string       `toml:"jsonPath"`
-	ColorSchemeName string       `toml:"colorscheme"`
+	Type     OutputFormat `toml:"type"`
+	JSONPath string       `toml:"jsonPath"`
 }
 
 // OutputFormat controls how scan results are rendered.

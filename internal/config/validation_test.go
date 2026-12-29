@@ -38,9 +38,8 @@ func TestValidate_WhenConfigIsInvalid_ReturnsErrorsAndWarnings(t *testing.T) {
 	cfg.Roots = []string{rootDir, invalidPath}
 	cfg.Only = OnlyFilter("bad")
 	cfg.Output = Output{
-		Type:            OutputFormat("yaml"),
-		JSONPath:        invalidPath,
-		ColorSchemeName: "definitely-not-a-scheme",
+		Type:     OutputFormat("yaml"),
+		JSONPath: invalidPath,
 	}
 
 	result := Validate(cfg)
@@ -49,7 +48,7 @@ func TestValidate_WhenConfigIsInvalid_ReturnsErrorsAndWarnings(t *testing.T) {
 	if got := issueFields(result.Errors); !reflect.DeepEqual(got, wantErrors) {
 		t.Fatalf("expected errors %v, got %v", wantErrors, got)
 	}
-	wantWarnings := []string{"jsonOutputPath", "output.colorscheme"}
+	wantWarnings := []string{"jsonOutputPath"}
 	if got := issueFields(result.Warnings); !reflect.DeepEqual(got, wantWarnings) {
 		t.Fatalf("expected warnings %v, got %v", wantWarnings, got)
 	}
@@ -65,12 +64,37 @@ func TestValidate_WhenConfigIsValid_ReturnsNoIssues(t *testing.T) {
 	cfg := Defaults()
 	cfg.Roots = []string{rootDir}
 	cfg.Output.JSONPath = jsonPathDir
-	cfg.Output.ColorSchemeName = ""
 
 	result := Validate(cfg)
 
 	if len(result.Errors) != 0 || len(result.Warnings) != 0 {
 		t.Fatalf("expected no issues, got %+v", result)
+	}
+}
+
+func TestValidate_MaxWorkers(t *testing.T) {
+	tests := []struct {
+		name       string
+		maxWorkers int
+		wantErrors []string
+	}{
+		{name: "negative", maxWorkers: -1, wantErrors: []string{"maxWorkers"}},
+		{name: "zero", maxWorkers: 0, wantErrors: []string{"maxWorkers"}},
+		{name: "one", maxWorkers: 1, wantErrors: []string{}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := Defaults()
+			cfg.Roots = []string{t.TempDir()}
+			cfg.MaxWorkers = tt.maxWorkers
+
+			result := Validate(cfg)
+
+			if got := issueFields(result.Errors); !reflect.DeepEqual(got, tt.wantErrors) {
+				t.Fatalf("errors = %v, want %v", got, tt.wantErrors)
+			}
+		})
 	}
 }
 

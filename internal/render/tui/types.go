@@ -9,6 +9,7 @@ import (
 	"github.com/mabd-dev/reposcan/internal/config"
 	"github.com/mabd-dev/reposcan/internal/render/tui/alerts"
 	"github.com/mabd-dev/reposcan/internal/render/tui/colorschemeswitcher"
+	"github.com/mabd-dev/reposcan/internal/render/tui/prefs"
 	"github.com/mabd-dev/reposcan/internal/render/tui/repodetails"
 	"github.com/mabd-dev/reposcan/internal/render/tui/repostable"
 	rth "github.com/mabd-dev/reposcan/internal/render/tui/repostableheader"
@@ -26,6 +27,7 @@ type Model struct {
 
 	// configs
 	configs           config.Config
+	prefs             prefs.Prefs
 	vcsRegistry       *vcs.Registry
 	reposBeingUpdated []string
 
