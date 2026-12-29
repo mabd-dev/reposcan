@@ -63,3 +63,40 @@ var helpPopupKeybindings = []common.Keybinding{
 		ShortDesc:   "Close",
 	},
 }
+
+var themeSwitcherKeybindings = []common.Keybinding{
+	{
+		Key:         "↑/↓",
+		Description: "Navigate up and down (or j/k)",
+		ShortDesc:   "Navigate",
+	},
+	{
+		Key:         "/",
+		Description: "Filter by name",
+		ShortDesc:   "Filter",
+	},
+	{
+		Key:         "<enter>",
+		Description: "Apply theme",
+		ShortDesc:   "Apply",
+	},
+	{
+		Key:         "q/<esc>",
+		Description: "Close popup",
+		ShortDesc:   "Close",
+	},
+}
+
+// Shown while typing in the theme switcher's filter
+var themeSwitcherFilterKeybindings = []common.Keybinding{
+	{
+		Key:         "<enter>",
+		Description: "Apply filter and move cursor to themes list",
+		ShortDesc:   "Apply",
+	},
+	{
+		Key:         "<esc>",
+		Description: "Clear filter and move cursor to themes list",
+		ShortDesc:   "Cancel",
+	},
+}
