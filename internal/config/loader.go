@@ -58,6 +58,7 @@ func CreateOrReadConfigs(path string) (Config, error) {
 	}
 	// "table" was the default before v1.3.7 and may still be in older config files.
 	if configs.Output.Type == OutputTable {
+		configs.OutputTypeFromLegacyTable = true
 		configs.Output.Type = OutputInteractive
 	}
 

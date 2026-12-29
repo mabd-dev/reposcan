@@ -41,6 +41,7 @@ var RootCmd = &cobra.Command{
 		}
 
 		// Validate only after flags are applied, so a flag can replace a bad config value.
+		outputFlagChanged := cmd.Flags().Changed("output")
 		err = readFlags(cmd, &configs)
 		if err != nil {
 			return err
@@ -50,6 +51,19 @@ var RootCmd = &cobra.Command{
 		if validationResult.HasErrors() {
 			validationResult.Print()
 			return fmt.Errorf("invalid configuration")
+		}
+
+		// Interactive output needs a terminal. An explicit -o interactive
+		// without one is an error, and anything else falls back to the
+		// plain-text table, except a config that still says `type = "table"`:
+		// that meant the TUI before v1.3.7, so it keeps the TUI.
+		if configs.Output.Type == config.OutputInteractive && !stdoutIsTerminal() {
+			if outputFlagChanged {
+				return fmt.Errorf("interactive output needs a terminal; use -o json or -o table")
+			}
+			if !configs.OutputTypeFromLegacyTable {
+				configs.Output.Type = config.OutputTable
+			}
 		}
 
 		logger.Init(configs.Debug, paths.LogFileDir)
@@ -169,6 +183,11 @@ func run(configs config.Config) error {
 	switch configs.Output.Type {
 	case config.OutputJson:
 		err := stdout.RenderScanReportAsJson(report)
+		if err != nil {
+			return err
+		}
+	case config.OutputTable:
+		err := stdout.RenderScanReportAsTable(report, configs.CountStashAsDirty)
 		if err != nil {
 			return err
 		}

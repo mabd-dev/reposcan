@@ -28,6 +28,11 @@ type Config struct {
 	// Max git checker workers
 	MaxWorkers int `toml:"maxWorkers"`
 
+	// OutputTypeFromLegacyTable records that config.toml still says
+	// output.type = "table", which meant the TUI before v1.3.7. Such a config
+	// keeps the TUI instead of falling back to the plain-text table.
+	OutputTypeFromLegacyTable bool `toml:"-"`
+
 	// Debug if true, enable logging to a file in [DefaultLogFileDir]
 	Debug       bool `toml:"debug"`
 	NoTelemetry bool `toml:"no-telemetry"`
