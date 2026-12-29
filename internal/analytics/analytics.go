@@ -15,7 +15,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
+	"time"
 
 	mixpanel "github.com/mixpanel/mixpanel-go"
 )
@@ -26,6 +28,11 @@ import (
 type Analytics interface {
 	Send(event string, properties map[string]any) error
 }
+
+// NoopAnalytics disables telemetry without affecting command output.
+type NoopAnalytics struct{}
+
+func (NoopAnalytics) Send(string, map[string]any) error { return nil }
 
 // StdoutAnalytics prints each event to an io.Writer (stdout by default) as a
 // single human-readable line. It is the zero-configuration implementation
@@ -64,7 +71,7 @@ type MixpanelAnalytics struct {
 // NewMixpanelAnalytics constructs a live client against the Mixpanel API.
 // The token is required; passing an empty token is a caller bug.
 func NewMixpanelAnalytics(token string) *MixpanelAnalytics {
-	return newMixpanelAnalytics(token)
+	return newMixpanelAnalytics(token, mixpanel.HttpClient(&http.Client{Timeout: 2 * time.Second}))
 }
 
 // NewMixpanelAnalyticsWithClient constructs a client with explicit Mixpanel
@@ -110,7 +117,10 @@ var (
 //   - Otherwise, return a live MixpanelAnalytics.
 func New(token string, debug bool) Analytics {
 	if debug || token == "" {
-		return StdoutAnalytics{}
+		if debug {
+			return StdoutAnalytics{Writer: os.Stderr}
+		}
+		return NoopAnalytics{}
 	}
 	return NewMixpanelAnalytics(token)
 }

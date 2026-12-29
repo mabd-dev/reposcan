@@ -106,10 +106,10 @@ func TestStdoutAnalytics_Send_MarshalError(t *testing.T) {
 	}
 }
 
-func TestNew_EmptyTokenReturnsStdoutAnalytics(t *testing.T) {
+func TestNew_EmptyTokenReturnsNoopAnalytics(t *testing.T) {
 	a := New("", false)
-	if _, ok := a.(StdoutAnalytics); !ok {
-		t.Fatalf("expected StdoutAnalytics, got %T", a)
+	if _, ok := a.(NoopAnalytics); !ok {
+		t.Fatalf("expected NoopAnalytics, got %T", a)
 	}
 }
 
