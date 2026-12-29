@@ -5,9 +5,9 @@ name: Go-Tests
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "release/**" ]
   pull_request:
-    branches: [ "main", "feat/jjSupport" ]
+    branches: [ "main", "release/**" ]
   workflow_dispatch:
 
 jobs:
