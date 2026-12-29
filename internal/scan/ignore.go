@@ -87,8 +87,18 @@ func (m *IgnoreMatcher) ShouldIgnore(absPath string) bool {
 			// Anchor to each root: join root + pat
 			anch := pat // e.g., "/vendor/**"
 			for _, root := range m.roots {
-				// Build a pattern like "<root>/vendor/**" (avoid double slashes)
-				rootPat := root + anch
+				// Build a pattern like "<root>/vendor/**" (avoid double slashes).
+				// Shell tab completion often leaves a trailing slash on the root.
+				root = strings.TrimRight(root, "/")
+				if root == "" {
+					root = "/"
+				}
+				var rootPat string
+				if root == "/" {
+					rootPat = anch
+				} else {
+					rootPat = root + anch
+				}
 				if ok, _ := doublestar.PathMatch(rootPat, path); ok {
 					return true
 				}
