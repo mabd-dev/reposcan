@@ -79,7 +79,8 @@ func (m Model) View() tea.View {
 }
 
 func (m *Model) getFooterView() string {
-	if m.IsReposFilterVisible() {
+	// The theme switcher shows its own keybindings, even with a repos filter applied
+	if m.IsReposFilterVisible() && m.currentFocus() != FocusThemeSwitcher {
 		//if m.reposFilter.show {
 		return m.theme.Styles.Base.
 			Foreground(m.theme.Colors.Foreground).

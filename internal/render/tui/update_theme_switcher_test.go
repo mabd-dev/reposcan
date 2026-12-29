@@ -4,9 +4,11 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/mabd-dev/reposcan/internal/render/tui/alerts"
 	"github.com/mabd-dev/reposcan/internal/render/tui/prefs"
 	"github.com/mabd-dev/reposcan/internal/theme"
@@ -180,6 +182,44 @@ func TestThemeSwitcherEnterKeepsThemeWhenPrefsCannotBeSaved(t *testing.T) {
 				if err != nil || info.IsDir() {
 					t.Errorf("~/.config should still be the blocking file, stat = %v, %v", info, err)
 				}
+			}
+		})
+	}
+}
+
+func TestThemeSwitcherFooter(t *testing.T) {
+	const (
+		listFooter   = "Navigate: ↑/↓ | Filter: / | Apply: <enter> | Close: q/<esc>"
+		filterFooter = "Apply: <enter> | Cancel: <esc>"
+	)
+	keySlash := tea.KeyPressMsg{Code: '/', Text: "/"}
+	keyR := tea.KeyPressMsg{Code: 'r', Text: "r"}
+	keyEsc := tea.KeyPressMsg{Code: tea.KeyEscape}
+
+	tests := []struct {
+		name string
+		keys []tea.KeyPressMsg
+		want string
+	}{
+		{"themes list", []tea.KeyPressMsg{keyCtrlT}, listFooter},
+		{"typing in filter", []tea.KeyPressMsg{keyCtrlT, keySlash, keyR}, filterFooter},
+		{"filter applied", []tea.KeyPressMsg{keyCtrlT, keySlash, keyR, keyEnter}, listFooter},
+		{"filter cancelled", []tea.KeyPressMsg{keyCtrlT, keySlash, keyR, keyEsc}, listFooter},
+		{"repos filter active", []tea.KeyPressMsg{keySlash, keyR, keyEnter, keyCtrlT}, listFooter},
+		{"repos filter shown again after close", []tea.KeyPressMsg{keySlash, keyR, keyEnter, keyCtrlT, keyEsc}, "> r"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var m tea.Model = newTestModel(t)
+			m, _ = m.Update(tea.WindowSizeMsg{Width: 100, Height: 40})
+			for _, key := range tc.keys {
+				m, _ = m.Update(key)
+			}
+
+			lines := strings.Split(ansi.Strip(m.View().Content), "\n")
+			if got := strings.TrimSpace(lines[len(lines)-1]); got != tc.want {
+				t.Errorf("footer = %q, want %q", got, tc.want)
 			}
 		})
 	}

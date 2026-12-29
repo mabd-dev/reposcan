@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+### Changes
+- feat/themeSwitcherKeybindings: show the theme switcher's keybindings in the footer while it is open, including while typing in its filter by @mabd-dev in [#136](https://github.com/mabd-dev/reposcan/pull/136)
+
 ## [1.5.0] - 2026-12-28
 
 ### ⚠️ Breaking Changes
