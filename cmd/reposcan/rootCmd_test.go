@@ -154,19 +154,22 @@ func TestRootCmd_HelpShowsNoDefaults(t *testing.T) {
 }
 
 func TestRun_Telemetry(t *testing.T) {
-	// Clear any token injected via -ldflags so telemetry prints to stdout
-	// instead of sending real events to Mixpanel.
+	// Exercise a source build without sending events or triggering the
+	// separate first-run notice.
+	t.Setenv("CI", "true")
 	oldToken := mixpanelToken
 	mixpanelToken = ""
 	t.Cleanup(func() { mixpanelToken = oldToken })
 
 	tests := []struct {
 		name        string
+		debug       bool
 		noTelemetry bool
 		wantEvent   bool
 	}{
-		{name: "sends a usage event by default", noTelemetry: false, wantEvent: true},
-		{name: "sends nothing with --no-telemetry", noTelemetry: true, wantEvent: false},
+		{name: "no event without a token"},
+		{name: "debug writes a local event to stderr", debug: true, wantEvent: true},
+		{name: "no telemetry overrides debug", debug: true, noTelemetry: true},
 	}
 
 	for _, tt := range tests {
@@ -174,17 +177,24 @@ func TestRun_Telemetry(t *testing.T) {
 			isolateHome(t)
 			cfg := config.Defaults()
 			cfg.Roots = []string{t.TempDir()}
-			cfg.Output.Type = config.OutputNone
+			cfg.Output.Type = config.OutputJson
+			cfg.Debug = tt.debug
 			cfg.NoTelemetry = tt.noTelemetry
 
 			var err error
-			out := captureStdout(t, func() { err = run(cfg) })
+			var diagnostics string
+			out := captureStdout(t, func() {
+				diagnostics = captureStream(t, &os.Stderr, func() { err = run(cfg) })
+			})
 			if err != nil {
 				t.Fatalf("run: %v", err)
 			}
 
-			if got := strings.Contains(out, `event="usage"`); got != tt.wantEvent {
-				t.Fatalf("usage event sent = %v, want %v; stdout:\n%s", got, tt.wantEvent, out)
+			if !json.Valid([]byte(out)) {
+				t.Fatalf("stdout is not a JSON report: %q", out)
+			}
+			if got := strings.Contains(diagnostics, `event="usage"`); got != tt.wantEvent {
+				t.Fatalf("usage event = %v, want %v; stderr: %q", got, tt.wantEvent, diagnostics)
 			}
 		})
 	}

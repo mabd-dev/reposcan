@@ -271,7 +271,7 @@ What is collected:
 and other tool specific cli-flags like `filter`, `output_format`, `repo_count`
 
 Nothing personal is collected — no usernames, tokens, or file paths.
-Events are sent to a [mixpanel](https://mixpanel.com/home/) (a third-party analytics service) and visible only to the maintainer.
+Builds with a project token send events to [Mixpanel](https://mixpanel.com/home/). Builds without a token, including a plain `go build` or `go install`, discard events. With `--debug`, events are printed locally to stderr instead of being sent.
 
 
 ### Disable telemetry
