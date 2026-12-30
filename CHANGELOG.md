@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 ## Unreleased
 
 ### Changes
-- fix(analytics): keep local usage events out of scan output, including JSON reports ([#135](https://github.com/mabd-dev/reposcan/pull/135))
+- fix/telemetry-json keep local usage events out of scan output, including JSON reports ([#135](https://github.com/mabd-dev/reposcan/pull/135))
 - feat/themeSwitcherKeybindings: show the theme switcher's keybindings in the footer while it is open, including while typing in its filter by @mabd-dev in [#136](https://github.com/mabd-dev/reposcan/pull/136)
 
 ## [1.5.0] - 2026-12-28
