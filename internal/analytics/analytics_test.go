@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"os"
 	"strings"
 	"testing"
 )
@@ -111,12 +112,15 @@ func TestNew_EmptyTokenReturnsNoopAnalytics(t *testing.T) {
 	if _, ok := a.(NoopAnalytics); !ok {
 		t.Fatalf("expected NoopAnalytics, got %T", a)
 	}
+	if err := a.Send("usage", nil); err != nil {
+		t.Fatalf("Send: %v", err)
+	}
 }
 
-func TestNew_DebugReturnsStdoutEvenWithToken(t *testing.T) {
+func TestNew_DebugWritesToStderrEvenWithToken(t *testing.T) {
 	a := New("real-token", true)
-	if _, ok := a.(StdoutAnalytics); !ok {
-		t.Fatalf("expected StdoutAnalytics in debug mode, got %T", a)
+	if local, ok := a.(StdoutAnalytics); !ok || local.Writer != os.Stderr {
+		t.Fatalf("expected local debug events on stderr, got %T", a)
 	}
 }
 

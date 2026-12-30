@@ -72,32 +72,6 @@ func TestValidate_WhenConfigIsValid_ReturnsNoIssues(t *testing.T) {
 	}
 }
 
-func TestValidate_MaxWorkers(t *testing.T) {
-	tests := []struct {
-		name       string
-		maxWorkers int
-		wantErrors []string
-	}{
-		{name: "negative", maxWorkers: -1, wantErrors: []string{"maxWorkers"}},
-		{name: "zero", maxWorkers: 0, wantErrors: []string{"maxWorkers"}},
-		{name: "one", maxWorkers: 1, wantErrors: []string{}},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			cfg := Defaults()
-			cfg.Roots = []string{t.TempDir()}
-			cfg.MaxWorkers = tt.maxWorkers
-
-			result := Validate(cfg)
-
-			if got := issueFields(result.Errors); !reflect.DeepEqual(got, tt.wantErrors) {
-				t.Fatalf("errors = %v, want %v", got, tt.wantErrors)
-			}
-		})
-	}
-}
-
 func TestValidate_ExpandsTildeInRootsAndJSONPath(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)

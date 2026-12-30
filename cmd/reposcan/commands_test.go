@@ -1,6 +1,7 @@
 package reposcan
 
 import (
+	"os"
 	"strings"
 	"testing"
 
@@ -22,12 +23,12 @@ func TestAnalyticsCmd_DebugPrintsEvent(t *testing.T) {
 	parseFlags(t, cmd, "--debug-analytics")
 
 	var err error
-	out := captureStdout(t, func() { err = analyticsCmd.RunE(cmd, nil) })
+	out := captureStream(t, &os.Stderr, func() { err = analyticsCmd.RunE(cmd, nil) })
 	if err != nil {
 		t.Fatalf("RunE: %v", err)
 	}
 	if !strings.Contains(out, `event="analytics_test"`) {
-		t.Fatalf("expected the test event on stdout, got %q", out)
+		t.Fatalf("expected the test event on stderr, got %q", out)
 	}
 }
 

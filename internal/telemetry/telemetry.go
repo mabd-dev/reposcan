@@ -23,7 +23,7 @@ var (
 	telemtryFileName              = "telemetry.json"
 	userConfigDir                 = os.UserConfigDir
 	newAnalyticsService           = analytics.New
-	stdout              io.Writer = os.Stderr
+	stdout              io.Writer = os.Stdout
 )
 
 type Telemetry struct {

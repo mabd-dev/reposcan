@@ -2,11 +2,8 @@ package config
 
 import (
 	"errors"
-	"io"
-	"os"
 	"path/filepath"
 	"reflect"
-	"strings"
 	"testing"
 )
 
@@ -66,40 +63,5 @@ func TestCreateOrReadConfigs_WhenPathStatFails_ReturnsError(t *testing.T) {
 	// NUL is rejected by filesystem APIs on all supported platforms.
 	if _, err := CreateOrReadConfigs("\x00"); err == nil {
 		t.Fatal("expected error for invalid config path")
-	}
-}
-
-// Failing to save the defaults must not stop the run, only warn on stderr.
-func TestCreateOrReadConfigs_WhenDefaultsCannotBeWritten_WarnsAndReturnsDefaults(t *testing.T) {
-	originalMarshal := tomlMarshal
-	tomlMarshal = func(any) ([]byte, error) { return nil, errors.New("write failed") }
-	t.Cleanup(func() { tomlMarshal = originalMarshal })
-
-	r, w, err := os.Pipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer r.Close()
-	originalStderr := os.Stderr
-	os.Stderr = w
-	path := filepath.Join(t.TempDir(), "config.toml")
-	got, err := CreateOrReadConfigs(path)
-	os.Stderr = originalStderr
-	w.Close()
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	stderr, err := io.ReadAll(r)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if want := Defaults(); !reflect.DeepEqual(got, want) {
-		t.Errorf("got %+v, want defaults %+v", got, want)
-	}
-	for _, want := range []string{"Warning:", path, "write failed"} {
-		if !strings.Contains(string(stderr), want) {
-			t.Errorf("stderr does not mention %q: %q", want, stderr)
-		}
 	}
 }

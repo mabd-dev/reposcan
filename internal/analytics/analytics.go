@@ -1,10 +1,11 @@
 // Package analytics provides a thin abstraction over anonymous usage events.
 //
 // Callers depend only on the Analytics interface, so the rest of the codebase
-// never imports a concrete SDK. Two implementations are provided:
+// never imports a concrete SDK. Three implementations are provided:
 //
 //   - MixpanelAnalytics  sends events via the official Mixpanel Go SDK.
-//   - StdoutAnalytics    prints events to stdout as JSON for local / CI use.
+//   - StdoutAnalytics    writes local diagnostics to a configurable stream.
+//   - NoopAnalytics      discards events without logging or sending them.
 //
 // The factory New() picks between them based on whether a build-time token is
 // present and whether the caller asked for debug mode.
@@ -15,9 +16,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"net/http"
 	"os"
-	"time"
 
 	mixpanel "github.com/mixpanel/mixpanel-go"
 )
@@ -29,14 +28,13 @@ type Analytics interface {
 	Send(event string, properties map[string]any) error
 }
 
-// NoopAnalytics disables telemetry without affecting command output.
+// NoopAnalytics discards events in builds without a Mixpanel token.
 type NoopAnalytics struct{}
 
 func (NoopAnalytics) Send(string, map[string]any) error { return nil }
 
 // StdoutAnalytics prints each event to an io.Writer (stdout by default) as a
-// single human-readable line. It is the zero-configuration implementation
-// used for local development, CI, and when no Mixpanel token is wired in.
+// single human-readable line. New selects stderr for debug output.
 type StdoutAnalytics struct {
 	// Writer is where events are printed. Nil means os.Stdout.
 	Writer io.Writer
@@ -71,7 +69,7 @@ type MixpanelAnalytics struct {
 // NewMixpanelAnalytics constructs a live client against the Mixpanel API.
 // The token is required; passing an empty token is a caller bug.
 func NewMixpanelAnalytics(token string) *MixpanelAnalytics {
-	return newMixpanelAnalytics(token, mixpanel.HttpClient(&http.Client{Timeout: 2 * time.Second}))
+	return newMixpanelAnalytics(token)
 }
 
 // NewMixpanelAnalyticsWithClient constructs a client with explicit Mixpanel
@@ -108,18 +106,14 @@ var (
 
 // New picks the implementation based on build- and run-time inputs.
 //
-//   - If debug is true, events go to stdout - even when a real token is wired
-//     in. This keeps local development loops noisy and predictable and mirrors
-//     the behavior expected by CI harnesses.
-//   - If token is empty (a local dev build without the -ldflags injection),
-//     fall back silently to stdout. This means no-one has to set up a Mixpanel
-//     project just to run the CLI.
+//   - In debug mode, write locally to stderr so stdout stays usable by scripts.
+//   - Without a token, discard events.
 //   - Otherwise, return a live MixpanelAnalytics.
 func New(token string, debug bool) Analytics {
-	if debug || token == "" {
-		if debug {
-			return StdoutAnalytics{Writer: os.Stderr}
-		}
+	if debug {
+		return StdoutAnalytics{Writer: os.Stderr}
+	}
+	if token == "" {
 		return NoopAnalytics{}
 	}
 	return NewMixpanelAnalytics(token)

@@ -87,6 +87,11 @@ func (m *Model) keybindings() []common.Keybinding {
 		return reposTableFilterKeybindings
 	case FocusHelpPopup:
 		return helpPopupKeybindings
+	case FocusThemeSwitcher:
+		if m.colorSchemeSwitcher.IsFiltering() {
+			return themeSwitcherFilterKeybindings
+		}
+		return themeSwitcherKeybindings
 	}
 	return []common.Keybinding{}
 }

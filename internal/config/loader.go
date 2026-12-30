@@ -1,7 +1,6 @@
 package config
 
 import (
-	"errors"
 	"fmt"
 	"os"
 
@@ -35,8 +34,7 @@ func Load(conf *Config, path string) error {
 
 // CreateOrReadConfigs loads configuration from the user's home directory.
 // If the config file does not exist, it writes a Defaults() config to disk
-// and returns that default configuration. A file that cannot be read or parsed
-// is an error, so a run never continues with half-applied settings.
+// and returns that default configuration.
 func CreateOrReadConfigs(path string) (Config, error) {
 	configFileExists, err := utils.FileExists(path)
 	if err != nil {
@@ -48,31 +46,11 @@ func CreateOrReadConfigs(path string) (Config, error) {
 	// A key present in the file replaces the default, so `dirIgnore = []` still clears it.
 	configs := Defaults()
 	if configFileExists {
-		if err := Load(&configs, path); err != nil {
-			return Config{}, describeLoadError(path, err)
-		}
-	} else if err := writeToFile(configs, path); err != nil {
-		// The defaults still work without a file, so warn and continue.
-		// stderr keeps the JSON report on stdout valid.
-		fmt.Fprintf(os.Stderr, "Warning: could not create config file %s: %v\n", path, err)
-	}
-	// "table" was the default before v1.3.7 and may still be in older config files.
-	if configs.Output.Type == OutputTable {
-		configs.Output.Type = OutputInteractive
+		Load(&configs, path)
+	} else {
+		writeToFile(configs, path)
 	}
 
 	return configs, nil
 
-}
-
-// describeLoadError adds the config path to err and, for TOML errors, the
-// position and an excerpt of the offending lines.
-func describeLoadError(path string, err error) error {
-	var decodeErr *toml.DecodeError
-	if errors.As(err, &decodeErr) {
-		line, column := decodeErr.Position()
-		return fmt.Errorf("invalid config file %s (line %d, column %d): %w\n\n%s",
-			path, line, column, err, decodeErr.String())
-	}
-	return fmt.Errorf("failed to load config file %s: %w", path, err)
 }

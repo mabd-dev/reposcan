@@ -57,6 +57,9 @@ func (m Model) Init() tea.Cmd { return nil }
 func (m Model) WantsClose() bool         { return m.wantsClose }
 func (m Model) SelectedSchemeID() string { return m.selectedSchemeID }
 
+// IsFiltering reports whether the filter input has focus.
+func (m Model) IsFiltering() bool { return m.textInput.Focused() }
+
 func (m *Model) Reset() {
 	m.wantsClose = false
 }

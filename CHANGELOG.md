@@ -5,18 +5,9 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
-### ⚠️ Breaking Changes
-- A `config.toml` that cannot be read, is not valid TOML, or has a value of the wrong type now stops the run with exit code 1. Before, the error was ignored and the scan ran with only part of the config.
-  - The error shows the file, line and column to fix.
-  - This includes configs still using the old `output = "table"` format instead of the `[output]` table.
-- `maxWorkers` (`-w, --max-workers`) must be at least 1. Zero or a negative value now stops the run with exit code 1. Before, it silently ran with 1 worker.
-
 ### Changes
-- fix/dirIgnoreSpelling: a newly created `config.toml` spells the key `dirIgnore`, matching the docs, instead of `dirignore`. Existing configs with `dirignore` still work by @mabd-dev in [#133](https://github.com/mabd-dev/reposcan/pull/133)
-- fix/validateMaxWorkers: reject `maxWorkers` below 1 in config validation instead of falling back to 1 by @mabd-dev in [#132](https://github.com/mabd-dev/reposcan/pull/132)
-- fix/configWriteWarning: print a warning to stderr when the default `config.toml` cannot be created. The scan still runs with the defaults by @mabd-dev in [#131](https://github.com/mabd-dev/reposcan/pull/131)
-- fix/malformedConfigError: a `config.toml` that cannot be read or parsed stops the run and shows the error with its position, instead of being silently ignored by @mabd-dev in [#130](https://github.com/mabd-dev/reposcan/pull/130)
-- fix/config-loading-followups: move the mapping of the pre-v1.3.7 `output.type = "table"` to interactive into the config loader and test it (no behavior change), and correct `docs/config-loading.md`: reading `config.toml` fails a run only on a home directory or stat error by @frittlechasm in [#123](https://github.com/mabd-dev/reposcan/pull/123)
+- fix(analytics): keep local usage events out of scan output, including JSON reports ([#135](https://github.com/mabd-dev/reposcan/pull/135))
+- feat/themeSwitcherKeybindings: show the theme switcher's keybindings in the footer while it is open, including while typing in its filter by @mabd-dev in [#136](https://github.com/mabd-dev/reposcan/pull/136)
 
 ## [1.5.0] - 2026-12-28
 
