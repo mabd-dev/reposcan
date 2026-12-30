@@ -88,7 +88,7 @@ below are all available flags
 
 - `-w, --max-workers N`
   - Config: `maxWorkers = 16`
-  - Description: Concurrency for VCS state checks when scanning many repos. Must be at least `1`; `0` or a negative value is an error and nothing is scanned.
+  - Description: Concurrency for VCS state checks when scanning many repos.
   - Example: `reposcan -w 16`
 
 - `--debug true/false`

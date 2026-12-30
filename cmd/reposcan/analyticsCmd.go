@@ -15,13 +15,13 @@ import (
 //	go build -ldflags="-X github.com/mabd-dev/reposcan/cmd/reposcan.mixpanelToken=REAL_TOKEN"
 //
 // When empty — the default for local dev builds and the binaries distributed
-// through `go install` — the analytics factory returns StdoutAnalytics and
-// never touches the network.
+// through `go install` — the analytics factory discards events unless debug
+// output is requested.
 var mixpanelToken string
 
 // newAnalytics returns the Analytics implementation this CLI should use.
 // Callers pass the same debug flag that already gates logger verbosity; when
-// debug is on, events go to stdout regardless of whether a token is wired in.
+// debug is on, events go to stderr regardless of whether a token is wired in.
 func newAnalytics(debug bool) analytics.Analytics {
 	return analytics.New(mixpanelToken, debug)
 }
@@ -53,7 +53,7 @@ func init() {
 	analyticsCmd.Flags().Bool(
 		"debug-analytics",
 		false,
-		"Force the stdout analytics backend and print events locally instead of sending them",
+		"Print events locally to stderr instead of sending them",
 	)
 	RootCmd.AddCommand(analyticsCmd)
 }

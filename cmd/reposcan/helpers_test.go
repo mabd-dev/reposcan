@@ -23,9 +23,14 @@ func isolateHome(t *testing.T) string {
 	return home
 }
 
-// captureStdout returns everything fn writes to os.Stdout. The deferred
-// closes also release the pipe and drain goroutine if fn exits via t.Fatal.
+// captureStdout returns everything fn writes to os.Stdout.
 func captureStdout(t *testing.T, fn func()) string {
+	t.Helper()
+	return captureStream(t, &os.Stdout, fn)
+}
+
+// The deferred closes release the pipe and drain goroutine if fn exits via t.Fatal.
+func captureStream(t *testing.T, stream **os.File, fn func()) string {
 	t.Helper()
 	r, w, err := os.Pipe()
 	if err != nil {
@@ -33,9 +38,9 @@ func captureStdout(t *testing.T, fn func()) string {
 	}
 	defer r.Close()
 	defer w.Close()
-	old := os.Stdout
-	os.Stdout = w
-	defer func() { os.Stdout = old }()
+	old := *stream
+	*stream = w
+	defer func() { *stream = old }()
 
 	// Drain concurrently so a large write cannot block on a full pipe buffer.
 	done := make(chan string, 1)

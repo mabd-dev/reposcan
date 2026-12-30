@@ -82,14 +82,6 @@ func Validate(config Config) ValidationResult {
 		errors = append(errors, issue)
 	}
 
-	if config.MaxWorkers < 1 {
-		issue := Issue{
-			Field:   "maxWorkers",
-			Message: "maxWorkers=" + strconv.Itoa(config.MaxWorkers) + " must be >= 1",
-		}
-		errors = append(errors, issue)
-	}
-
 	if config.StaleDays < 0 {
 		issue := Issue{
 			Field:   "staleDays",

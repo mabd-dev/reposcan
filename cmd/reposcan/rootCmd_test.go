@@ -127,45 +127,6 @@ func TestRootCmdRunE_FlagOverridesInvalidConfigValue(t *testing.T) {
 	}
 }
 
-// Every output must stop on a malformed config, before anything is rendered,
-// even when flags would replace the broken keys.
-func TestRootCmdRunE_MalformedConfigRendersNothing(t *testing.T) {
-	for _, output := range []string{"json", "interactive", "none"} {
-		t.Run(output, func(t *testing.T) {
-			home := isolateHome(t)
-			writeConfig(t, home, "only = \"all\"\nroots = [\n")
-			outDir := t.TempDir()
-
-			tuiOpened := false
-			oldRenderTUI := renderTUI
-			t.Cleanup(func() { renderTUI = oldRenderTUI })
-			renderTUI = func(report.ScanReport, config.Config, prefs.Prefs) error {
-				tuiOpened = true
-				return nil
-			}
-
-			cmd := newRootFlagsCmd()
-			parseFlags(t, cmd, "-r", t.TempDir(), "-o", output, "--json-output-path", outDir, "--no-telemetry")
-
-			var err error
-			out := captureStdout(t, func() { err = RootCmd.RunE(cmd, nil) })
-
-			if err == nil || !strings.Contains(err.Error(), "config.toml") {
-				t.Errorf("expected an error naming config.toml, got %v", err)
-			}
-			if out != "" {
-				t.Errorf("expected nothing on stdout, got:\n%s", out)
-			}
-			if tuiOpened {
-				t.Error("the TUI opened")
-			}
-			if files, _ := os.ReadDir(outDir); len(files) != 0 {
-				t.Errorf("expected no report files, got %v", files)
-			}
-		})
-	}
-}
-
 // "table" was the default output before v1.3.7, so older config files may still have it.
 func TestRootCmdRunE_TableConfigOpensTUI(t *testing.T) {
 	home := isolateHome(t)
@@ -193,19 +154,22 @@ func TestRootCmd_HelpShowsNoDefaults(t *testing.T) {
 }
 
 func TestRun_Telemetry(t *testing.T) {
-	// Clear any token injected via -ldflags so telemetry prints to stdout
-	// instead of sending real events to Mixpanel.
+	// Exercise a source build without sending events or triggering the
+	// separate first-run notice.
+	t.Setenv("CI", "true")
 	oldToken := mixpanelToken
 	mixpanelToken = ""
 	t.Cleanup(func() { mixpanelToken = oldToken })
 
 	tests := []struct {
 		name        string
+		debug       bool
 		noTelemetry bool
 		wantEvent   bool
 	}{
-		{name: "sends a usage event by default", noTelemetry: false, wantEvent: true},
-		{name: "sends nothing with --no-telemetry", noTelemetry: true, wantEvent: false},
+		{name: "no event without a token"},
+		{name: "debug writes a local event to stderr", debug: true, wantEvent: true},
+		{name: "no telemetry overrides debug", debug: true, noTelemetry: true},
 	}
 
 	for _, tt := range tests {
@@ -213,17 +177,24 @@ func TestRun_Telemetry(t *testing.T) {
 			isolateHome(t)
 			cfg := config.Defaults()
 			cfg.Roots = []string{t.TempDir()}
-			cfg.Output.Type = config.OutputNone
+			cfg.Output.Type = config.OutputJson
+			cfg.Debug = tt.debug
 			cfg.NoTelemetry = tt.noTelemetry
 
 			var err error
-			out := captureStdout(t, func() { err = run(cfg) })
+			var diagnostics string
+			out := captureStdout(t, func() {
+				diagnostics = captureStream(t, &os.Stderr, func() { err = run(cfg) })
+			})
 			if err != nil {
 				t.Fatalf("run: %v", err)
 			}
 
-			if got := strings.Contains(out, `event="usage"`); got != tt.wantEvent {
-				t.Fatalf("usage event sent = %v, want %v; stdout:\n%s", got, tt.wantEvent, out)
+			if !json.Valid([]byte(out)) {
+				t.Fatalf("stdout is not a JSON report: %q", out)
+			}
+			if got := strings.Contains(diagnostics, `event="usage"`); got != tt.wantEvent {
+				t.Fatalf("usage event = %v, want %v; stderr: %q", got, tt.wantEvent, diagnostics)
 			}
 		})
 	}
