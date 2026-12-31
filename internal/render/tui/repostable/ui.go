@@ -2,6 +2,7 @@ package repostable
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	"charm.land/bubbles/v2/table"
@@ -58,14 +59,27 @@ func createRow(rs report.RepoState, theme theme.Theme, defs []columnDef) table.R
 	return row
 }
 
+func repoLabel(rs report.RepoState, t theme.Theme) string {
+	folder := filepath.Base(rs.Path)
+	if folder == "." || folder == ".." || folder == string(filepath.Separator) || folder == rs.Repo {
+		return rs.Repo
+	}
+	if rs.Repo == "" {
+		return folder
+	}
+	mutedRepo := t.Styles.Base.
+		Foreground(t.Colors.Muted).
+		Render(fmt.Sprintf("(%s)", rs.Repo))
+
+	return fmt.Sprintf("%s %s", folder, mutedRepo)
+}
+
 func activeColumnDefs(options Options) []columnDef {
 	defs := []columnDef{
 		{
 			title:        "Repo",
 			widthPercent: RepoW,
-			cell: func(rs report.RepoState, _ theme.Theme) string {
-				return rs.Repo
-			},
+			cell:         repoLabel,
 		},
 		{
 			title:        "Branch",

@@ -27,7 +27,7 @@ var reposTableKeybindings = []common.Keybinding{
 	},
 	{
 		Key:         "/",
-		Description: "Filter by repo/branch name",
+		Description: "Filter by repo, branch or path",
 		ShortDesc:   "Filter",
 	},
 	{

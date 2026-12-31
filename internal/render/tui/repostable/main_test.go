@@ -1,6 +1,7 @@
 package repostable
 
 import (
+	"path/filepath"
 	"reflect"
 	"testing"
 
@@ -58,6 +59,47 @@ func TestFilterMatchesRepoAndBranchIgnoringCaseAndWhitespace(t *testing.T) {
 				t.Fatalf("filterQuery = %q, want original query %q", m.filterQuery, tc.query)
 			}
 		})
+	}
+}
+
+func TestCheckoutsOfSameRemote(t *testing.T) {
+	r := report.ScanReport{RepoStates: []report.RepoState{
+		{ID: "a", Repo: "up", Path: filepath.Join("work", "g-ahead"), Branch: "main"},
+		{ID: "b", Repo: "up", Path: filepath.Join("home", "g-behind"), Branch: "main"},
+	}}
+	th := stubTheme()
+	th.Colors.Muted = lipgloss.Color("#777777")
+	m := New(th, r, 80, 20, Options{})
+	mutedRepo := lipgloss.NewStyle().Foreground(th.Colors.Muted).Render("(up)")
+	for i, want := range []string{"g-ahead " + mutedRepo, "g-behind " + mutedRepo} {
+		if got := m.tbl.Rows()[i][0]; got != want {
+			t.Errorf("Repo cell %d = %q, want %q", i, got, want)
+		}
+	}
+
+	for _, query := range []string{"  G-BEHIND ", "home", filepath.Join("home", "g-behind")} {
+		m.Filter(query)
+		if m.ReposCount() != 1 || m.GetCurrentRepoState().ID != "b" {
+			t.Errorf("filter %q returned %#v, want only b", query, m.filteredRepos)
+		}
+	}
+	m.Filter("up")
+	if m.ReposCount() != 2 || m.GetCurrentRepoState().Repo != "up" {
+		t.Errorf("filter by remote name returned %#v, want both checkouts", m.filteredRepos)
+	}
+}
+
+func TestRepoCellWithoutDistinctNames(t *testing.T) {
+	rows := createRows([]report.RepoState{
+		{Repo: "up", Path: filepath.Join("work", "up")},
+		{Repo: "up"},
+		{Path: filepath.Join("work", "local")},
+		{Repo: "up", Path: "."},
+	}, stubTheme(), Options{})
+	for i, want := range []string{"up", "up", "local", "up"} {
+		if got := rows[i][0]; got != want {
+			t.Errorf("Repo cell %d = %q, want %q", i, got, want)
+		}
 	}
 }
 

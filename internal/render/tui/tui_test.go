@@ -53,7 +53,7 @@ func newTestModelWithTheme(t *testing.T, th theme.Theme) Model {
 	themeSwitcher := colorschemeswitcher.New(th, 30)
 
 	ti := textinput.New()
-	ti.Placeholder = "Filter by repo/branch name"
+	ti.Placeholder = "Filter by repo, branch or path"
 	ti.CharLimit = 156
 	ti.SetWidth(100)
 
@@ -689,7 +689,7 @@ func TestInitAndCreateRrepoFilter(t *testing.T) {
 		t.Errorf("expected nil command from Init, got %v", cmd)
 	}
 	ti := createRrepoFilter()
-	if ti.Placeholder != "Filter by repo/branch name" {
+	if ti.Placeholder != "Filter by repo, branch or path" {
 		t.Errorf("unexpected placeholder %q", ti.Placeholder)
 	}
 }
