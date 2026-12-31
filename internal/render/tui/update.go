@@ -198,6 +198,7 @@ func defaultUpdate(m Model, msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case generateReportResponse:
 		m.loading = false
+		m.scanReport = msg.report
 		m.reposTable.SetReport(msg.report)
 		m.rtHeader.SetReport(msg.report, m.configs.CountStashAsDirty)
 		return m, nil

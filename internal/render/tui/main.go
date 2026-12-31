@@ -31,11 +31,13 @@ var (
 	sizeReposTableHeightPercent int = 50
 )
 
-func (m Model) Init() tea.Cmd { return nil }
+func (m Model) Init() tea.Cmd {
+	gr := generateReport{m.configs}
+	return gr.Cmd()
+}
 
 // Render runs a Bubble Tea UI that renders the ScanReport in a table.
 func Render(
-	r report.ScanReport,
 	configs config.Config,
 	tuiPrefs prefs.Prefs,
 ) error {
@@ -49,9 +51,11 @@ func Render(
 		Styles: theme.CreateStyles(colors),
 	}
 
+	scanReport := report.ScanReport{}
+
 	reposTable := repostable.New(
 		theme,
-		r,
+		scanReport,
 		totalWidth*sizeReposTableWidthPercent/100,
 		totalHeight*sizeReposTableHeightPercent/100,
 		repostable.Options{
@@ -62,18 +66,19 @@ func Render(
 	reposTableHeader := rth.Header{
 		Theme: theme,
 	}
-	reposTableHeader.SetReport(r, configs.CountStashAsDirty)
+	reposTableHeader.SetReport(scanReport, configs.CountStashAsDirty)
 
 	var repoDetails repodetails.Model
-	if len(r.RepoStates) == 0 {
+	if len(scanReport.RepoStates) == 0 {
 		repoDetails = repodetails.New(nil, theme)
 	} else {
-		repoDetails = repodetails.New(&r.RepoStates[0], theme)
+		repoDetails = repodetails.New(&scanReport.RepoStates[0], theme)
 	}
 
 	themeSwitcher := colorschemeswitcher.New(theme, totalHeight)
 
 	m := Model{
+		loading:             true,
 		configs:             configs,
 		prefs:               tuiPrefs,
 		vcsRegistry:         internal.NewVCSRegistry(),
