@@ -59,7 +59,7 @@ func createRow(rs report.RepoState, theme theme.Theme, defs []columnDef) table.R
 	return row
 }
 
-func repoLabel(rs report.RepoState) string {
+func repoLabel(rs report.RepoState, t theme.Theme) string {
 	folder := filepath.Base(rs.Path)
 	if folder == "." || folder == ".." || folder == string(filepath.Separator) || folder == rs.Repo {
 		return rs.Repo
@@ -67,7 +67,11 @@ func repoLabel(rs report.RepoState) string {
 	if rs.Repo == "" {
 		return folder
 	}
-	return fmt.Sprintf("%s (%s)", folder, rs.Repo)
+	mutedRepo := t.Styles.Base.
+		Foreground(t.Colors.Muted).
+		Render(fmt.Sprintf("(%s)", rs.Repo))
+
+	return fmt.Sprintf("%s %s", folder, mutedRepo)
 }
 
 func activeColumnDefs(options Options) []columnDef {
@@ -75,9 +79,7 @@ func activeColumnDefs(options Options) []columnDef {
 		{
 			title:        "Repo",
 			widthPercent: RepoW,
-			cell: func(rs report.RepoState, _ theme.Theme) string {
-				return repoLabel(rs)
-			},
+			cell:         repoLabel,
 		},
 		{
 			title:        "Branch",

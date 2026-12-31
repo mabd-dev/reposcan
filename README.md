@@ -144,11 +144,6 @@ Multiple roots
 reposcan -r ~/Code -r ~/work
 ```
 
-In the interactive table, the **Repo** column shows the local folder name.
-If you clone `up.git` into `g-ahead` and `g-behind`, the rows read
-`g-ahead (up)` and `g-behind (up)`. Press `/` to filter by repository name,
-branch or any part of the local path. The JSON `repo` field stays `up`.
-
 Common flags
 ```sh
 -d, --dirIgnore stringArray     # Glob patterns to ignore during scan (repeatable)

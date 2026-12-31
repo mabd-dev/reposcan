@@ -67,8 +67,11 @@ func TestCheckoutsOfSameRemote(t *testing.T) {
 		{ID: "a", Repo: "up", Path: filepath.Join("work", "g-ahead"), Branch: "main"},
 		{ID: "b", Repo: "up", Path: filepath.Join("home", "g-behind"), Branch: "main"},
 	}}
-	m := New(stubTheme(), r, 80, 20, Options{})
-	for i, want := range []string{"g-ahead (up)", "g-behind (up)"} {
+	th := stubTheme()
+	th.Colors.Muted = lipgloss.Color("#777777")
+	m := New(th, r, 80, 20, Options{})
+	mutedRepo := lipgloss.NewStyle().Foreground(th.Colors.Muted).Render("(up)")
+	for i, want := range []string{"g-ahead " + mutedRepo, "g-behind " + mutedRepo} {
 		if got := m.tbl.Rows()[i][0]; got != want {
 			t.Errorf("Repo cell %d = %q, want %q", i, got, want)
 		}
