@@ -18,7 +18,7 @@ assignees: ''
 <!-- What should have happened? -->
 
 ## Environment
-- **Gira version**: <!-- e.g. v1.3.0 -->
+- **reposcan version**: <!-- e.g. v1.5.0 -->
 - **OS**: <!-- e.g. macOS 14.4 -->
 
 ## Screenshots or screen recording
