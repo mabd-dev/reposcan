@@ -64,7 +64,7 @@ func (m *Model) UpdateWindowSize(width int, height int) Model {
 	return *m
 }
 
-// Filter limits repository states by repository or branch name and refreshes the table.
+// Filter matches repository names, branches and local paths and refreshes the table.
 func (m *Model) Filter(query string) {
 	m.filterQuery = query
 	q := strings.ToLower(strings.TrimSpace(query))
@@ -74,7 +74,8 @@ func (m *Model) Filter(query string) {
 		m.filteredRepos = []report.RepoState{}
 		for _, rs := range m.report.RepoStates {
 			if strings.Contains(strings.ToLower(rs.Repo), q) ||
-				strings.Contains(strings.ToLower(rs.Branch), q) {
+				strings.Contains(strings.ToLower(rs.Branch), q) ||
+				strings.Contains(strings.ToLower(rs.Path), q) {
 				m.filteredRepos = append(m.filteredRepos, rs)
 			}
 		}

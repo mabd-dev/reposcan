@@ -106,7 +106,7 @@ func Render(
 
 func createRrepoFilter() textinput.Model {
 	ti := textinput.New()
-	ti.Placeholder = "Filter by repo/branch name"
+	ti.Placeholder = "Filter by repo, branch or path"
 	//ti.Focus()
 	ti.CharLimit = 156
 	ti.SetWidth(100)
