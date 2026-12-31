@@ -33,11 +33,15 @@ type columnDef struct {
 func createColumns(maxWidth int, options Options) []table.Column {
 	defs := activeColumnDefs(options)
 	columns := make([]table.Column, 0, len(defs))
-	for _, def := range defs {
-		columns = append(columns, table.Column{
-			Title: def.title,
-			Width: maxWidth * def.widthPercent / 100,
-		})
+	remaining := maxWidth
+	for i, def := range defs {
+		width := maxWidth * def.widthPercent / 100
+		if i == len(defs)-1 {
+			// Include rounding remainders in State so the highlight reaches the border.
+			width = max(0, remaining)
+		}
+		columns = append(columns, table.Column{Title: def.title, Width: width})
+		remaining -= width
 	}
 	return columns
 }
