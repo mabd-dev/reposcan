@@ -40,10 +40,10 @@ func (m Model) Init() tea.Cmd {
 func Render(
 	configs config.Config,
 	tuiPrefs prefs.Prefs,
-) error {
+) (report.ScanReport, error) {
 	colors, err := theme.CreateColors(tuiPrefs.ColorScheme)
 	if err != nil {
-		return err
+		return report.ScanReport{}, err
 	}
 
 	theme := theme.Theme{
@@ -101,7 +101,7 @@ func Render(
 
 	p := tea.NewProgram(m, tea.WithOutput(os.Stdout))
 	_, err = p.Run()
-	return err
+	return m.scanReport, err
 }
 
 func createRrepoFilter() textinput.Model {

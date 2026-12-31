@@ -13,6 +13,7 @@ import (
 	"github.com/mabd-dev/reposcan/internal/render/tui"
 	"github.com/mabd-dev/reposcan/internal/render/tui/prefs"
 	"github.com/mabd-dev/reposcan/internal/telemetry"
+	"github.com/mabd-dev/reposcan/pkg/report"
 	"github.com/spf13/cobra"
 )
 
@@ -164,24 +165,28 @@ func readFlags(cmd *cobra.Command, configs *config.Config) error {
 }
 
 func run(configs config.Config) error {
-	report := internal.GenerateScanReport(configs)
-
-	if !configs.NoTelemetry {
-		telemetry.Send(mixpanelToken, configs.Debug, configs.Only, configs.Output.Type, len(report.RepoStates))
-	}
+	var report report.ScanReport
 
 	switch configs.Output.Type {
 	case config.OutputJson:
+		report = internal.GenerateScanReport(configs)
 		err := stdout.RenderScanReportAsJson(report)
 		if err != nil {
 			return err
 		}
 	case config.OutputInteractive:
-		if err := renderTUI(configs, loadTuiPrefs()); err != nil {
+		r, err := renderTUI(configs, loadTuiPrefs())
+		if err != nil {
 			return fmt.Errorf("tui error: %w", err)
 		}
+		report = r
 	case config.OutputNone:
+		report = internal.GenerateScanReport(configs)
 		// no-output
+	}
+
+	if !configs.NoTelemetry {
+		telemetry.Send(mixpanelToken, configs.Debug, configs.Only, configs.Output.Type, len(report.RepoStates))
 	}
 
 	trimmedJsonOutputPath := strings.TrimSpace(configs.Output.JSONPath)
