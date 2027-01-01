@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 - `maxWorkers` (`-w, --max-workers`) must be at least 1. Zero or a negative value now stops the run with exit code 1. Before, it silently ran with 1 worker.
 
 ### Changes
+- feat/redesigned-tui-loading: the TUI loading screen shows an animated spinner and the folders being scanned, on the first scan and on refresh, instead of plain `Loading...` text by @mabd-dev
 - fix/initial-tui-rendering: the TUI opens right away with a loading screen and scans in the background, instead of showing nothing until the scan finishes. Pressing `esc` or `ctrl+c` before the first scan finishes exits with code 1 and writes no JSON report by @mabd-dev in [#141](https://github.com/mabd-dev/reposcan/pull/141)
 - fix/distinguish-local-checkouts: show the checkout folder alongside the repository name when they differ and include local paths in the TUI filter ([#137](https://github.com/mabd-dev/reposcan/issues/137))
 - fix/dirIgnoreSpelling: a newly created `config.toml` spells the key `dirIgnore`, matching the docs, instead of `dirignore`. Existing configs with `dirignore` still work by @mabd-dev in [#133](https://github.com/mabd-dev/reposcan/pull/133)

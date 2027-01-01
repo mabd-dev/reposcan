@@ -3,6 +3,7 @@ package tui
 import (
 	"strings"
 
+	"charm.land/bubbles/v2/spinner"
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"github.com/mabd-dev/reposcan/internal"
@@ -21,6 +22,7 @@ import (
 type Model struct {
 	// Loading stuff
 	loading bool
+	spinner spinner.Model
 	width   int
 	height  int
 	theme   theme.Theme

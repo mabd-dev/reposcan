@@ -46,17 +46,17 @@ func TestInitialLoad_ShowsLoadingThenScannedRepos(t *testing.T) {
 	if scan == nil {
 		t.Fatal("Init did not start a scan")
 	}
-	if view := m.View().Content; view != "Loading..." {
+	if view := m.View().Content; !strings.Contains(view, "Scanning repositories") {
 		t.Fatalf("first view = %q, want the loading screen", view)
 	}
 
 	// Bubble Tea sends the terminal size at startup, usually before the scan ends.
 	m, _ = update(t, m, tea.WindowSizeMsg{Width: 140, Height: 40})
-	if view := m.View().Content; view != "Loading..." {
+	if view := m.View().Content; !strings.Contains(view, "Scanning repositories") {
 		t.Fatalf("view after resize = %q, want the loading screen", view)
 	}
 
-	m, _ = update(t, m, scan())
+	m, _ = update(t, m, scan().(tea.BatchMsg)[0]())
 
 	view := m.View().Content
 	for _, want := range []string{"1 repos", "startup-repo"} {
@@ -64,7 +64,7 @@ func TestInitialLoad_ShowsLoadingThenScannedRepos(t *testing.T) {
 			t.Errorf("loaded view missing %q:\n%s", want, view)
 		}
 	}
-	if strings.Contains(view, "Loading...") {
+	if strings.Contains(view, "Scanning repositories") {
 		t.Errorf("loading screen still shown:\n%s", view)
 	}
 	if m.width != 140 || m.height != 40 {
@@ -81,7 +81,7 @@ func TestInitialLoad_ShowsLoadingThenScannedRepos(t *testing.T) {
 
 func TestInitialLoad_NoReposFound(t *testing.T) {
 	m := startupModel(t, t.TempDir())
-	m, _ = update(t, m, m.Init()())
+	m, _ = update(t, m, m.Init()().(tea.BatchMsg)[0]())
 
 	if view := m.View().Content; !strings.Contains(view, "0 repos") {
 		t.Fatalf("expected an empty table, got:\n%s", view)
@@ -122,10 +122,12 @@ func TestInitialLoad_KeysWhileLoading(t *testing.T) {
 
 func TestRefresh_KeepsOldReportUntilNewOneArrives(t *testing.T) {
 	m := startupModel(t, t.TempDir())
-	m, _ = update(t, m, generateReportResponse{report: sampleScanReport()})
+	first := sampleScanReport()
+	first.GeneratedAt = time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	m, _ = update(t, m, generateReportResponse{report: first})
 
 	m, cmd := update(t, m, tea.KeyPressMsg{Text: "r"})
-	if cmd == nil || m.View().Content != "Loading..." {
+	if cmd == nil || !strings.Contains(m.View().Content, "Refreshing repositories") {
 		t.Fatal("expected refresh to start a scan and show the loading screen")
 	}
 	if len(m.scanReport.RepoStates) != 2 {

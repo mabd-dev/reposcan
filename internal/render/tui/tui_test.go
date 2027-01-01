@@ -691,7 +691,7 @@ func TestInitAndCreateRrepoFilter(t *testing.T) {
 	if cmd == nil {
 		t.Fatal("expected Init to return the scan command")
 	}
-	if msg, ok := cmd().(generateReportResponse); !ok || msg.report.GeneratedAt.IsZero() {
+	if msg, ok := cmd().(tea.BatchMsg)[0]().(generateReportResponse); !ok || msg.report.GeneratedAt.IsZero() {
 		t.Errorf("expected Init to generate a scan report, got %#v", msg)
 	}
 	ti := createRrepoFilter()
