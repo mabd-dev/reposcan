@@ -20,7 +20,7 @@ All notable changes to this project will be documented in this file.
 - fix/malformedConfigError: a `config.toml` that cannot be read or parsed stops the run and shows the error with its position, instead of being silently ignored by @mabd-dev in [#130](https://github.com/mabd-dev/reposcan/pull/130)
 - fix/config-loading-followups: move the mapping of the pre-v1.3.7 `output.type = "table"` to interactive into the config loader and test it (no behavior change), and correct `docs/config-loading.md`: reading `config.toml` fails a run only on a home directory or stat error by @frittlechasm in [#123](https://github.com/mabd-dev/reposcan/pull/123)
 
-## [1.5.1] - x
+## [1.5.1] - 2027-01-01
 
 ### Changes
 - fix/telemetry-json keep local usage events out of scan output, including JSON reports ([#135](https://github.com/mabd-dev/reposcan/pull/135))
