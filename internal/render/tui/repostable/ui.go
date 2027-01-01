@@ -31,17 +31,19 @@ type columnDef struct {
 }
 
 func createColumns(maxWidth int, options Options) []table.Column {
-	defs := activeColumnDefs(options)
-	columns := make([]table.Column, 0, len(defs))
+	return columnsFromDefs(maxWidth, activeColumnDefs(options))
+}
+
+func columnsFromDefs(maxWidth int, defs []columnDef) []table.Column {
+	columns := make([]table.Column, len(defs))
 	remaining := maxWidth
 	for i, def := range defs {
 		width := maxWidth * def.widthPercent / 100
-		if i == len(defs)-1 {
-			// Include rounding remainders in State so the highlight reaches the border.
-			width = max(0, remaining)
-		}
-		columns = append(columns, table.Column{Title: def.title, Width: width})
+		columns[i] = table.Column{Title: def.title, Width: width}
 		remaining -= width
+	}
+	if remaining > 0 && len(defs) > 0 {
+		columns[expandableColumnIndex(defs)].Width += remaining
 	}
 	return columns
 }
@@ -137,13 +139,16 @@ func redistributeHiddenWidth(active []columnDef, hiddenWidth int) {
 	if hiddenWidth == 0 || len(active) == 0 {
 		return
 	}
-	for i := range active {
-		if active[i].expand {
-			active[i].widthPercent += hiddenWidth
-			return
+	active[expandableColumnIndex(active)].widthPercent += hiddenWidth
+}
+
+func expandableColumnIndex(defs []columnDef) int {
+	for i := range defs {
+		if defs[i].expand {
+			return i
 		}
 	}
-	active[len(active)-1].widthPercent += hiddenWidth
+	return len(defs) - 1
 }
 
 func stashColumnStr(rs report.RepoState) string {
