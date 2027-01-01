@@ -154,3 +154,21 @@ func TestIgnoreMatcher_WindowsDrivePatternIsNotRootAnchored(t *testing.T) {
 		}
 	}
 }
+
+func TestIgnoreMatcher_TrailingSlashOnRoot(t *testing.T) {
+	// Roots typed with a trailing slash (common from shell tab completion)
+	// must still honor root-anchored patterns.
+	m := NewIgnoreMatcher([]string{"/proj/"}, []string{"/vendor/**"})
+	if !m.ShouldIgnore("/proj/vendor/lib") {
+		t.Error("root-anchored /vendor/** should match under a root that ends with /")
+	}
+	if m.ShouldIgnore("/other/vendor/lib") {
+		t.Error("root-anchored pattern must not match outside its root")
+	}
+
+	// Root "/" must not collapse into an empty prefix when trimming.
+	mRoot := NewIgnoreMatcher([]string{"/"}, []string{"/vendor/**"})
+	if !mRoot.ShouldIgnore("/vendor/lib") {
+		t.Error("root / with /vendor/** should still match /vendor/lib")
+	}
+}
