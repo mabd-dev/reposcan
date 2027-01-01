@@ -2,6 +2,7 @@
 package tui
 
 import (
+	"fmt"
 	"os"
 
 	"charm.land/bubbles/v2/textinput"
@@ -100,8 +101,17 @@ func Render(
 	}
 
 	p := tea.NewProgram(m, tea.WithOutput(os.Stdout))
-	_, err = p.Run()
-	return m.scanReport, err
+	finalModel, err := p.Run()
+	if err != nil {
+		return report.ScanReport{}, err
+	}
+
+	fm, ok := finalModel.(Model)
+	if !ok {
+		return report.ScanReport{}, fmt.Errorf("unexpected model type %T", finalModel)
+	}
+
+	return fm.scanReport, err
 }
 
 func createRrepoFilter() textinput.Model {
