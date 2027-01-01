@@ -60,16 +60,28 @@ func (m Model) updateReposTable(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.repoDetails, cmd = m.repoDetails.Update(msg)
 			return m, cmd
 		case "r":
+			if m.loading {
+				return m, nil
+			}
 			m.loading = true
 			request := generateReport{configs: m.configs}
 			return m, request.Cmd()
 		case "ctrl+t":
+			if m.loading {
+				return m, nil
+			}
 			m.pushFocus(FocusThemeSwitcher)
 			return m, nil
 		case "/":
+			if m.loading {
+				return m, nil
+			}
 			m.pushFocus(FocusReposFilter)
 			return m, nil
 		case "?":
+			if m.loading {
+				return m, nil
+			}
 			m.pushFocus(FocusHelpPopup)
 			return m, nil
 		}
