@@ -685,8 +685,14 @@ func TestKeybindingsVars(t *testing.T) {
 
 func TestInitAndCreateRrepoFilter(t *testing.T) {
 	m := newTestModel(t)
-	if cmd := m.Init(); cmd != nil {
-		t.Errorf("expected nil command from Init, got %v", cmd)
+	m.configs = config.Defaults()
+	m.configs.Roots = []string{t.TempDir()}
+	cmd := m.Init()
+	if cmd == nil {
+		t.Fatal("expected Init to return the scan command")
+	}
+	if msg, ok := cmd().(generateReportResponse); !ok || msg.report.GeneratedAt.IsZero() {
+		t.Errorf("expected Init to generate a scan report, got %#v", msg)
 	}
 	ti := createRrepoFilter()
 	if ti.Placeholder != "Filter by repo, branch or path" {

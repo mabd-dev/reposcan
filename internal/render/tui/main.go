@@ -37,14 +37,12 @@ func (m Model) Init() tea.Cmd {
 	return gr.Cmd()
 }
 
-// Render runs a Bubble Tea UI that renders the ScanReport in a table.
-func Render(
-	configs config.Config,
-	tuiPrefs prefs.Prefs,
-) (report.ScanReport, error) {
+// newModel returns the model the TUI starts with: loading, with an empty report
+// that is replaced once the scan started by Init finishes.
+func newModel(configs config.Config, tuiPrefs prefs.Prefs) (Model, error) {
 	colors, err := theme.CreateColors(tuiPrefs.ColorScheme)
 	if err != nil {
-		return report.ScanReport{}, err
+		return Model{}, err
 	}
 
 	theme := theme.Theme{
@@ -78,7 +76,7 @@ func Render(
 
 	themeSwitcher := colorschemeswitcher.New(theme, totalHeight)
 
-	m := Model{
+	return Model{
 		loading:             true,
 		configs:             configs,
 		prefs:               tuiPrefs,
@@ -93,6 +91,18 @@ func Render(
 		reposFilter:         createRrepoFilter(),
 		theme:               theme,
 		focusStack:          []FocusState{FocusReposTable},
+	}, nil
+}
+
+// Render runs a Bubble Tea UI that shows a loading screen while it scans, then
+// renders the ScanReport in a table. It returns the last completed report.
+func Render(
+	configs config.Config,
+	tuiPrefs prefs.Prefs,
+) (report.ScanReport, error) {
+	m, err := newModel(configs, tuiPrefs)
+	if err != nil {
+		return report.ScanReport{}, err
 	}
 
 	err = clipboard.Init()
