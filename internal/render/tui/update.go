@@ -213,6 +213,7 @@ func defaultUpdate(m Model, msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.scanReport = msg.report
 		m.reposTable.SetReport(msg.report)
 		m.rtHeader.SetReport(msg.report, m.configs.CountStashAsDirty)
+		m.repoDetails.UpdateData(m.reposTable.GetCurrentRepoState())
 		return m, nil
 
 	case alerts.AddAlertMsg, alerts.TickMsg:
