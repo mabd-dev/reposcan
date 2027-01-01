@@ -5,6 +5,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/mabd-dev/reposcan/internal/utils"
 )
 
 // loadingView is the screen shown during the first scan and every refresh.
@@ -18,11 +19,15 @@ func (m Model) loadingView() string {
 	}
 	title = m.theme.Styles.Base.Foreground(c.Foreground).Bold(true).Render(title)
 	spinner := m.theme.Styles.Base.Foreground(c.Accent).Render(m.spinner.View())
-	roots := ansi.Truncate(strings.Join(m.configs.Roots, ", "), max(0, min(60, m.width-4)), "…")
+	roots := make([]string, len(m.configs.Roots))
+	for i, root := range m.configs.Roots {
+		roots[i] = utils.EscapeControlChars(root)
+	}
+	rootsLine := ansi.Truncate(strings.Join(roots, ", "), max(0, min(60, m.width-4)), "…")
 
 	content := lipgloss.JoinVertical(lipgloss.Center,
 		spinner+title,
-		muted.Render(roots),
+		muted.Render(rootsLine),
 		"",
 		muted.Render("esc quit"),
 	)

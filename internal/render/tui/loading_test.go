@@ -41,3 +41,17 @@ func TestLoadingSpinner_RunsOnlyWhileLoading(t *testing.T) {
 		t.Error("ticks must stop once loaded")
 	}
 }
+
+func TestLoadingView_EscapesRoots(t *testing.T) {
+	m := startupModel(t, "/tmp/plain")
+	wantHeight := lipgloss.Height(strings.TrimSpace(m.loadingView()))
+
+	m.configs.Roots = []string{"/tmp/new\nline", "/tmp/esc\x1b[2J"}
+	view := m.loadingView()
+	if want := `/tmp/new\nline, /tmp/esc\x1b[2J`; !strings.Contains(view, want) {
+		t.Errorf("view does not show %q:\n%q", want, view)
+	}
+	if got := lipgloss.Height(strings.TrimSpace(view)); got != wantHeight {
+		t.Errorf("content is %d rows, want %d", got, wantHeight)
+	}
+}
