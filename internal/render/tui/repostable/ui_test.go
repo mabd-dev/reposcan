@@ -35,6 +35,32 @@ func TestCreateColumnsOmitsVCSColumnWhenDisabled(t *testing.T) {
 	}
 }
 
+func TestColumnsFromDefsDistributesRoundingRemainder(t *testing.T) {
+	tests := []struct {
+		name   string
+		expand bool
+		want   [3]int
+	}{
+		{"expandable column in the middle", true, [3]int{3, 5, 3}},
+		{"fallback to last column", false, [3]int{3, 3, 5}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			defs := []columnDef{
+				{title: "Repo", widthPercent: 33},
+				{title: "State", widthPercent: 34, expand: tc.expand},
+				{title: "Branch", widthPercent: 33},
+			}
+			columns := columnsFromDefs(11, defs)
+			for i, want := range tc.want {
+				if columns[i].Width != want {
+					t.Errorf("%s width = %d, want %d", columns[i].Title, columns[i].Width, want)
+				}
+			}
+		})
+	}
+}
+
 func TestActiveColumnDefsAllCellsDefined(t *testing.T) {
 	for _, options := range []Options{
 		{ShowVCS: true},

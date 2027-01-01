@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 - `maxWorkers` (`-w, --max-workers`) must be at least 1. Zero or a negative value now stops the run with exit code 1. Before, it silently ran with 1 worker.
 
 ### Changes
+- fix/checkout-row-highlight: keep the entire selected row highlighted when the TUI shows both the checkout folder and repository name ([#140](https://github.com/mabd-dev/reposcan/pull/140))
 - fix/distinguish-local-checkouts: show the checkout folder alongside the repository name when they differ and include local paths in the TUI filter ([#137](https://github.com/mabd-dev/reposcan/issues/137))
 - fix/dirIgnoreSpelling: a newly created `config.toml` spells the key `dirIgnore`, matching the docs, instead of `dirignore`. Existing configs with `dirignore` still work by @mabd-dev in [#133](https://github.com/mabd-dev/reposcan/pull/133)
 - fix/validateMaxWorkers: reject `maxWorkers` below 1 in config validation instead of falling back to 1 by @mabd-dev in [#132](https://github.com/mabd-dev/reposcan/pull/132)

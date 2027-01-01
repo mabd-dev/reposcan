@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"charm.land/bubbles/v2/table"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/mabd-dev/reposcan/internal/theme"
 	"github.com/mabd-dev/reposcan/pkg/report"
 )
@@ -37,14 +38,24 @@ func New(
 	)
 	t.Focus()
 
-	t.SetStyles(table.Styles{
-		Header:   model.theme.Styles.TableHeader,
-		Selected: model.theme.Styles.TableSelectedRow,
-		Cell:     model.theme.Styles.TableRow,
-	})
+	t.SetStyles(tableStyles(theme))
 	model.tbl = t
 
 	return model
+}
+
+func tableStyles(t theme.Theme) table.Styles {
+	selected := t.Styles.TableSelectedRow
+	foreground := ansi.NewStyle().ForegroundColor(selected.GetForeground()).String()
+	return table.Styles{
+		Header: t.Styles.TableHeader,
+		Cell:   t.Styles.TableRow,
+		Selected: selected.Transform(func(row string) string {
+			// The muted repo name ends with a full reset. Restore only the foreground
+			// so the selection background and bold text continue across the row.
+			return strings.ReplaceAll(row, ansi.ResetStyle, foreground)
+		}),
+	}
 }
 
 func (m *Model) SetReport(report report.ScanReport) {
@@ -146,10 +157,6 @@ func (m *Model) GetRepoStateAt(index int) *report.RepoState {
 
 func (m *Model) UpdateTheme(newTheme theme.Theme) {
 	m.theme = newTheme
-	m.tbl.SetStyles(table.Styles{
-		Header:   m.theme.Styles.TableHeader,
-		Selected: m.theme.Styles.TableSelectedRow,
-		Cell:     m.theme.Styles.TableRow,
-	})
+	m.tbl.SetStyles(tableStyles(newTheme))
 	m.tbl.SetRows(createRows(m.filteredRepos, m.theme, m.options))
 }

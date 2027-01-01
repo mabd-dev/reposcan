@@ -6,6 +6,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/mabd-dev/reposcan/internal/theme"
 	"github.com/mabd-dev/reposcan/pkg/report"
 )
@@ -158,6 +159,43 @@ func TestView_WithRepos_RendersTable(t *testing.T) {
 	if !strings.Contains(view, "Repo") {
 		t.Errorf("expected table header 'Repo' in table view, got:\n%s", view)
 	}
+}
+
+func TestView_CheckoutHighlightSpansWholeRow(t *testing.T) {
+	th := stubTheme()
+	th.Colors.Muted = lipgloss.Color("#777777")
+	th.Styles.TableSelectedRow = lipgloss.NewStyle().
+		Foreground(th.Colors.Accent).Background(lipgloss.Color("#123456")).Bold(true)
+	r := report.ScanReport{RepoStates: []report.RepoState{
+		{Repo: "up", Path: "first", Branch: "main"},
+		{Repo: "up", Path: "second", Branch: "next"},
+	}}
+	const width = 122 // Column percentages don't divide evenly.
+	m := New(th, r, width, 10, Options{ShowVCS: true})
+
+	check := func(selected, other string) {
+		t.Helper()
+		view := m.tbl.View()
+		muted := ansi.NewStyle().ForegroundColor(th.Colors.Muted).String() + "(up)"
+		if !strings.Contains(view, other+" "+muted+ansi.ResetStyle) {
+			t.Errorf("unselected checkout lost its muted label: %q", view)
+		}
+		// The first full reset must be at the right edge, not after the repo name.
+		start := strings.TrimSuffix(th.Styles.TableSelectedRow.Render(selected+" "), ansi.ResetStyle)
+		_, rest, ok := strings.Cut(view, start)
+		highlighted, _, reset := strings.Cut(rest, ansi.ResetStyle)
+		accent := ansi.NewStyle().ForegroundColor(th.Colors.Accent).String()
+		if !ok || !reset || !strings.HasPrefix(highlighted, muted+accent) || lipgloss.Width(start+highlighted) != width {
+			t.Errorf("expected full-width highlight for %s: %q", selected, view)
+		}
+	}
+	check("first", "second")
+	m.tbl.SetCursor(1)
+	th.Colors.Muted = lipgloss.Color("#999999")
+	th.Colors.Accent = lipgloss.Color("#00ffff")
+	th.Styles.TableSelectedRow = th.Styles.TableSelectedRow.Foreground(th.Colors.Accent)
+	m.UpdateTheme(th)
+	check("second", "first")
 }
 
 func TestUpdate_EmptyState_DoesNotCrash(t *testing.T) {
