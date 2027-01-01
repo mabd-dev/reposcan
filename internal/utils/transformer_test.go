@@ -31,3 +31,21 @@ func TestHashDistinctInputs(t *testing.T) {
 		t.Fatal("expected distinct inputs to produce distinct hashes")
 	}
 }
+
+func TestEscapeControlChars(t *testing.T) {
+	cases := []struct {
+		in   string
+		want string
+	}{
+		{in: "", want: ""},
+		{in: "/home/me/código 日本", want: "/home/me/código 日本"},
+		{in: "new\nline\ttab", want: `new\nline\ttab`},
+		{in: "clear\x1b[2J", want: `clear\x1b[2J`},
+	}
+
+	for _, tc := range cases {
+		if got := EscapeControlChars(tc.in); got != tc.want {
+			t.Errorf("EscapeControlChars(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+}

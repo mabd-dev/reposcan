@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 
+	"charm.land/bubbles/v2/spinner"
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"github.com/mabd-dev/reposcan/internal"
@@ -44,7 +45,7 @@ var (
 
 func (m Model) Init() tea.Cmd {
 	gr := generateReport{m.configs}
-	return gr.Cmd()
+	return tea.Batch(gr.Cmd(), m.spinner.Tick)
 }
 
 // newModel returns the model the TUI starts with: loading, with an empty report
@@ -88,6 +89,7 @@ func newModel(configs config.Config, tuiPrefs prefs.Prefs) (Model, error) {
 
 	return Model{
 		loading:             true,
+		spinner:             spinner.New(spinner.WithSpinner(spinner.Dot)),
 		configs:             configs,
 		prefs:               tuiPrefs,
 		vcsRegistry:         internal.NewVCSRegistry(),

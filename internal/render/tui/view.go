@@ -12,7 +12,7 @@ import (
 
 func (m Model) View() tea.View {
 	if m.loading {
-		view := tea.NewView("Loading...")
+		view := tea.NewView(m.loadingView())
 		view.AltScreen = true
 		return view
 	}

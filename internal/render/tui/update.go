@@ -3,6 +3,7 @@ package tui
 import (
 	"strings"
 
+	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
 	"github.com/mabd-dev/reposcan/internal/logger"
 	"github.com/mabd-dev/reposcan/internal/render/tui/alerts"
@@ -70,7 +71,7 @@ func (m Model) updateReposTable(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			m.loading = true
 			request := generateReport{configs: m.configs}
-			return m, request.Cmd()
+			return m, tea.Batch(request.Cmd(), m.spinner.Tick)
 		case "ctrl+t":
 			if m.loading {
 				return m, nil
@@ -213,6 +214,14 @@ func defaultUpdate(m Model, msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.reposTable.UpdateRepoState(msg.index, msg.newRepoState)
 
 		return m, nil
+	case spinner.TickMsg:
+		if !m.loading {
+			return m, nil
+		}
+		var cmd tea.Cmd
+		m.spinner, cmd = m.spinner.Update(msg)
+		return m, cmd
+
 	case generateReportResponse:
 		m.loading = false
 		m.scanReport = msg.report
