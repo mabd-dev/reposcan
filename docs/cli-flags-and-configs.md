@@ -84,6 +84,7 @@ below are all available flags
 - `--json-output-path DIR`
   - Config: `output.jsonPath = "/path/to/reports"`
   - Description: Write a timestamped JSON report file to the directory. Folders are created if missing.
+    - With `interactive` output, the file is written when you quit the TUI and contains the last finished scan, including refreshes with `r`. Cancelling before the first scan finishes writes no file and exits with code 1.
   - Example: `reposcan --json-output-path ./output-samples`
 
 - `-w, --max-workers N`
