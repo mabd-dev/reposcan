@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/mabd-dev/reposcan/internal/config"
+	"github.com/mabd-dev/reposcan/internal/render/tui"
 	"github.com/mabd-dev/reposcan/internal/render/tui/prefs"
 	"github.com/mabd-dev/reposcan/pkg/report"
 )
@@ -216,13 +217,16 @@ func TestRun_InteractiveUsesReportFromTUI(t *testing.T) {
 		RepoStates:  []report.RepoState{{ID: "a", Repo: "alpha"}, {ID: "b", Repo: "beta"}},
 	}
 
+	errTUI := errors.New("tui failed")
 	tests := []struct {
 		name      string
 		tuiErr    error
+		wantErr   error
 		wantFiles int
 	}{
 		{name: "saves and counts the returned report", wantFiles: 1},
-		{name: "tui error saves and sends nothing", tuiErr: errors.New("tui failed")},
+		{name: "tui error saves and sends nothing", tuiErr: errTUI, wantErr: errTUI},
+		{name: "quitting during the scan exits cleanly, saves and sends nothing", tuiErr: tui.ErrScanCancelled},
 	}
 
 	for _, tt := range tests {
@@ -240,8 +244,8 @@ func TestRun_InteractiveUsesReportFromTUI(t *testing.T) {
 
 			var err error
 			diagnostics := captureStream(t, &os.Stderr, func() { err = run(cfg) })
-			if !errors.Is(err, tt.tuiErr) {
-				t.Fatalf("run error = %v, want %v", err, tt.tuiErr)
+			if !errors.Is(err, tt.wantErr) {
+				t.Fatalf("run error = %v, want %v", err, tt.wantErr)
 			}
 
 			files, _ := filepath.Glob(filepath.Join(outDir, "*.json"))

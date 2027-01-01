@@ -2,6 +2,7 @@
 package tui
 
 import (
+	"errors"
 	"fmt"
 	"os"
 
@@ -20,6 +21,15 @@ import (
 	"github.com/mabd-dev/reposcan/pkg/report"
 	"golang.design/x/clipboard"
 )
+
+// ErrScanCancelled is returned by Render when the user quits before the first
+// scan finishes, so there is no report to return.
+var ErrScanCancelled = errors.New("scan cancelled")
+
+// runProgram is a variable so tests can run Render without a terminal.
+var runProgram = func(m Model) (tea.Model, error) {
+	return tea.NewProgram(m, tea.WithOutput(os.Stdout)).Run()
+}
 
 var (
 	totalWidth  int = 100
@@ -110,8 +120,7 @@ func Render(
 		logger.Warn(err.Error())
 	}
 
-	p := tea.NewProgram(m, tea.WithOutput(os.Stdout))
-	finalModel, err := p.Run()
+	finalModel, err := runProgram(m)
 	if err != nil {
 		return report.ScanReport{}, err
 	}
@@ -119,6 +128,10 @@ func Render(
 	fm, ok := finalModel.(Model)
 	if !ok {
 		return report.ScanReport{}, fmt.Errorf("unexpected model type %T", finalModel)
+	}
+
+	if fm.scanReport.GeneratedAt.IsZero() {
+		return report.ScanReport{}, ErrScanCancelled
 	}
 
 	return fm.scanReport, err

@@ -1,10 +1,12 @@
 package tui
 
 import (
+	"errors"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/mabd-dev/reposcan/internal/config"
@@ -135,5 +137,56 @@ func TestRefresh_KeepsOldReportUntilNewOneArrives(t *testing.T) {
 	}})
 	if len(m.scanReport.RepoStates) != 1 || m.scanReport.RepoStates[0].Repo != "gamma" {
 		t.Fatalf("scanReport = %+v, want the refreshed report", m.scanReport)
+	}
+}
+
+func TestRender_QuitDuringScan(t *testing.T) {
+	quit := tea.KeyPressMsg{Text: "q"}
+	loaded := generateReportResponse{report: sampleScanReport()}
+	loaded.report.GeneratedAt = time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	empty := generateReportResponse{report: report.ScanReport{GeneratedAt: loaded.report.GeneratedAt}}
+
+	tests := []struct {
+		name      string
+		msgs      []tea.Msg
+		wantErr   error
+		wantRepos int
+	}{
+		{name: "first scan is cancelled", msgs: []tea.Msg{quit}, wantErr: ErrScanCancelled},
+		{name: "after the scan returns its report", msgs: []tea.Msg{loaded, quit}, wantRepos: 2},
+		{name: "a finished scan with no repos is not cancelled", msgs: []tea.Msg{empty, quit}},
+		{
+			name:      "refresh returns the previous report",
+			msgs:      []tea.Msg{loaded, tea.KeyPressMsg{Text: "r"}, quit},
+			wantRepos: 2,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			oldRunProgram := runProgram
+			t.Cleanup(func() { runProgram = oldRunProgram })
+			runProgram = func(m Model) (tea.Model, error) {
+				var cmd tea.Cmd
+				for _, msg := range tt.msgs {
+					m, cmd = update(t, m, msg)
+				}
+				if cmd == nil {
+					t.Fatal("q did not quit")
+				}
+				if _, ok := cmd().(tea.QuitMsg); !ok {
+					t.Fatal("q did not quit")
+				}
+				return m, nil
+			}
+
+			got, err := Render(config.Defaults(), prefs.Defaults())
+			if !errors.Is(err, tt.wantErr) {
+				t.Fatalf("Render error = %v, want %v", err, tt.wantErr)
+			}
+			if len(got.RepoStates) != tt.wantRepos {
+				t.Fatalf("Render returned %d repos, want %d", len(got.RepoStates), tt.wantRepos)
+			}
+		})
 	}
 }
