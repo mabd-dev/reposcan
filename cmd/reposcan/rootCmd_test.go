@@ -9,8 +9,10 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mabd-dev/reposcan/internal/config"
+	"github.com/mabd-dev/reposcan/internal/render/tui"
 	"github.com/mabd-dev/reposcan/internal/render/tui/prefs"
 	"github.com/mabd-dev/reposcan/pkg/report"
 )
@@ -135,7 +137,9 @@ func TestRootCmdRunE_TableConfigOpensTUI(t *testing.T) {
 	errTUI := errors.New("tui opened")
 	oldRenderTUI := renderTUI
 	t.Cleanup(func() { renderTUI = oldRenderTUI })
-	renderTUI = func(report.ScanReport, config.Config, prefs.Prefs) error { return errTUI }
+	renderTUI = func(config.Config, prefs.Prefs) (report.ScanReport, error) {
+		return report.ScanReport{}, errTUI
+	}
 
 	cmd := newRootFlagsCmd()
 	parseFlags(t, cmd, "--no-telemetry")
@@ -195,6 +199,77 @@ func TestRun_Telemetry(t *testing.T) {
 			}
 			if got := strings.Contains(diagnostics, `event="usage"`); got != tt.wantEvent {
 				t.Fatalf("usage event = %v, want %v; stderr: %q", got, tt.wantEvent, diagnostics)
+			}
+		})
+	}
+}
+
+// The TUI runs the scan itself, so telemetry and the saved file must use the
+// report it returns.
+func TestRun_InteractiveUsesReportFromTUI(t *testing.T) {
+	t.Setenv("CI", "true")
+	oldToken, oldRenderTUI := mixpanelToken, renderTUI
+	t.Cleanup(func() { mixpanelToken, renderTUI = oldToken, oldRenderTUI })
+	mixpanelToken = ""
+
+	tuiReport := report.ScanReport{
+		GeneratedAt: time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC),
+		RepoStates:  []report.RepoState{{ID: "a", Repo: "alpha"}, {ID: "b", Repo: "beta"}},
+	}
+
+	tests := []struct {
+		name      string
+		tuiErr    error
+		wantFiles int
+	}{
+		{name: "saves and counts the returned report", wantFiles: 1},
+		{name: "tui error saves and sends nothing", tuiErr: errors.New("tui failed")},
+		{name: "quitting during the scan fails, saves and sends nothing", tuiErr: tui.ErrScanCancelled},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			isolateHome(t)
+			outDir := t.TempDir()
+			cfg := config.Defaults()
+			cfg.Roots = []string{t.TempDir()} // empty: a scan outside the TUI would find 0 repos
+			cfg.Output.Type = config.OutputInteractive
+			cfg.Output.JSONPath = outDir
+			cfg.Debug = true
+			renderTUI = func(config.Config, prefs.Prefs) (report.ScanReport, error) {
+				return tuiReport, tt.tuiErr
+			}
+
+			var err error
+			diagnostics := captureStream(t, &os.Stderr, func() { err = run(cfg) })
+			if !errors.Is(err, tt.tuiErr) {
+				t.Fatalf("run error = %v, want %v", err, tt.tuiErr)
+			}
+
+			files, _ := filepath.Glob(filepath.Join(outDir, "*.json"))
+			if len(files) != tt.wantFiles {
+				t.Fatalf("report files = %v, want %d", files, tt.wantFiles)
+			}
+			if got := strings.Contains(diagnostics, `event="usage"`); got != (tt.tuiErr == nil) {
+				t.Fatalf("usage event sent = %v; stderr: %q", got, diagnostics)
+			}
+			if tt.tuiErr != nil {
+				return
+			}
+			if !strings.Contains(diagnostics, `"repo_count":2`) {
+				t.Errorf("usage event does not count the TUI report: %q", diagnostics)
+			}
+
+			data, err := os.ReadFile(files[0])
+			if err != nil {
+				t.Fatal(err)
+			}
+			var saved report.ScanReport
+			if err := json.Unmarshal(data, &saved); err != nil {
+				t.Fatal(err)
+			}
+			if len(saved.RepoStates) != 2 || !saved.GeneratedAt.Equal(tuiReport.GeneratedAt) {
+				t.Fatalf("saved report = %+v, want the one from the TUI", saved)
 			}
 		})
 	}

@@ -34,7 +34,12 @@ func (m Model) updateReposTable(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// 	return m.runVCSAction(vcsActionPush)
 		// case "f":
 		// 	return m.runVCSAction(vcsActionFetch)
-		case "q", "esc", "ctrl+c":
+		case "q":
+			if m.loading {
+				return m, nil
+			}
+			return m, tea.Quit
+		case "esc", "ctrl+c":
 			return m, tea.Quit
 		case "c":
 			rs := m.reposTable.GetCurrentRepoState()
@@ -60,16 +65,28 @@ func (m Model) updateReposTable(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.repoDetails, cmd = m.repoDetails.Update(msg)
 			return m, cmd
 		case "r":
+			if m.loading {
+				return m, nil
+			}
 			m.loading = true
 			request := generateReport{configs: m.configs}
 			return m, request.Cmd()
 		case "ctrl+t":
+			if m.loading {
+				return m, nil
+			}
 			m.pushFocus(FocusThemeSwitcher)
 			return m, nil
 		case "/":
+			if m.loading {
+				return m, nil
+			}
 			m.pushFocus(FocusReposFilter)
 			return m, nil
 		case "?":
+			if m.loading {
+				return m, nil
+			}
 			m.pushFocus(FocusHelpPopup)
 			return m, nil
 		}
@@ -198,8 +215,10 @@ func defaultUpdate(m Model, msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case generateReportResponse:
 		m.loading = false
+		m.scanReport = msg.report
 		m.reposTable.SetReport(msg.report)
 		m.rtHeader.SetReport(msg.report, m.configs.CountStashAsDirty)
+		m.repoDetails.UpdateData(m.reposTable.GetCurrentRepoState())
 		return m, nil
 
 	case alerts.AddAlertMsg, alerts.TickMsg:

@@ -25,6 +25,8 @@ type Model struct {
 	height  int
 	theme   theme.Theme
 
+	scanReport report.ScanReport
+
 	// configs
 	configs           config.Config
 	prefs             prefs.Prefs

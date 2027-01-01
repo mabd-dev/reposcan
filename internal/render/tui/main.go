@@ -2,6 +2,8 @@
 package tui
 
 import (
+	"errors"
+	"fmt"
 	"os"
 
 	"charm.land/bubbles/v2/textinput"
@@ -20,6 +22,15 @@ import (
 	"golang.design/x/clipboard"
 )
 
+// ErrScanCancelled is returned by Render when the user quits before the first
+// scan finishes, so there is no report to return.
+var ErrScanCancelled = errors.New("scan cancelled")
+
+// runProgram is a variable so tests can run Render without a terminal.
+var runProgram = func(m Model) (tea.Model, error) {
+	return tea.NewProgram(m, tea.WithOutput(os.Stdout)).Run()
+}
+
 var (
 	totalWidth  int = 100
 	totalHeight int = 30
@@ -31,17 +42,17 @@ var (
 	sizeReposTableHeightPercent int = 50
 )
 
-func (m Model) Init() tea.Cmd { return nil }
+func (m Model) Init() tea.Cmd {
+	gr := generateReport{m.configs}
+	return gr.Cmd()
+}
 
-// Render runs a Bubble Tea UI that renders the ScanReport in a table.
-func Render(
-	r report.ScanReport,
-	configs config.Config,
-	tuiPrefs prefs.Prefs,
-) error {
+// newModel returns the model the TUI starts with: loading, with an empty report
+// that is replaced once the scan started by Init finishes.
+func newModel(configs config.Config, tuiPrefs prefs.Prefs) (Model, error) {
 	colors, err := theme.CreateColors(tuiPrefs.ColorScheme)
 	if err != nil {
-		return err
+		return Model{}, err
 	}
 
 	theme := theme.Theme{
@@ -49,9 +60,11 @@ func Render(
 		Styles: theme.CreateStyles(colors),
 	}
 
+	scanReport := report.ScanReport{}
+
 	reposTable := repostable.New(
 		theme,
-		r,
+		scanReport,
 		totalWidth*sizeReposTableWidthPercent/100,
 		totalHeight*sizeReposTableHeightPercent/100,
 		repostable.Options{
@@ -62,18 +75,19 @@ func Render(
 	reposTableHeader := rth.Header{
 		Theme: theme,
 	}
-	reposTableHeader.SetReport(r, configs.CountStashAsDirty)
+	reposTableHeader.SetReport(scanReport, configs.CountStashAsDirty)
 
 	var repoDetails repodetails.Model
-	if len(r.RepoStates) == 0 {
+	if len(scanReport.RepoStates) == 0 {
 		repoDetails = repodetails.New(nil, theme)
 	} else {
-		repoDetails = repodetails.New(&r.RepoStates[0], theme)
+		repoDetails = repodetails.New(&scanReport.RepoStates[0], theme)
 	}
 
 	themeSwitcher := colorschemeswitcher.New(theme, totalHeight)
 
-	m := Model{
+	return Model{
+		loading:             true,
 		configs:             configs,
 		prefs:               tuiPrefs,
 		vcsRegistry:         internal.NewVCSRegistry(),
@@ -87,6 +101,18 @@ func Render(
 		reposFilter:         createRrepoFilter(),
 		theme:               theme,
 		focusStack:          []FocusState{FocusReposTable},
+	}, nil
+}
+
+// Render runs a Bubble Tea UI that shows a loading screen while it scans, then
+// renders the ScanReport in a table. It returns the last completed report.
+func Render(
+	configs config.Config,
+	tuiPrefs prefs.Prefs,
+) (report.ScanReport, error) {
+	m, err := newModel(configs, tuiPrefs)
+	if err != nil {
+		return report.ScanReport{}, err
 	}
 
 	err = clipboard.Init()
@@ -94,9 +120,21 @@ func Render(
 		logger.Warn(err.Error())
 	}
 
-	p := tea.NewProgram(m, tea.WithOutput(os.Stdout))
-	_, err = p.Run()
-	return err
+	finalModel, err := runProgram(m)
+	if err != nil {
+		return report.ScanReport{}, err
+	}
+
+	fm, ok := finalModel.(Model)
+	if !ok {
+		return report.ScanReport{}, fmt.Errorf("unexpected model type %T", finalModel)
+	}
+
+	if fm.scanReport.GeneratedAt.IsZero() {
+		return report.ScanReport{}, ErrScanCancelled
+	}
+
+	return fm.scanReport, err
 }
 
 func createRrepoFilter() textinput.Model {
