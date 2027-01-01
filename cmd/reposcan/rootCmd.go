@@ -176,9 +176,6 @@ func run(configs config.Config) error {
 		}
 	case config.OutputInteractive:
 		r, err := renderTUI(configs, loadTuiPrefs())
-		if errors.Is(err, tui.ErrScanCancelled) {
-			return nil
-		}
 		if err != nil {
 			return fmt.Errorf("tui error: %w", err)
 		}
