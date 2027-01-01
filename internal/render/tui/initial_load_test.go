@@ -89,7 +89,7 @@ func TestInitialLoad_NoReposFound(t *testing.T) {
 }
 
 func TestInitialLoad_KeysWhileLoading(t *testing.T) {
-	for _, key := range []string{"r", "/", "?", "ctrl+t", "c", "j", "k", "l", "h"} {
+	for _, key := range []string{"q", "r", "/", "?", "ctrl+t", "c", "j", "k", "l", "h"} {
 		t.Run("ignores "+key, func(t *testing.T) {
 			m, cmd := update(t, startupModel(t, t.TempDir()), tea.KeyPressMsg{Text: key})
 			if cmd != nil {
@@ -107,7 +107,7 @@ func TestInitialLoad_KeysWhileLoading(t *testing.T) {
 		})
 	}
 
-	for _, key := range []string{"q", "esc", "ctrl+c"} {
+	for _, key := range []string{"esc", "ctrl+c"} {
 		t.Run("quits on "+key, func(t *testing.T) {
 			_, cmd := update(t, startupModel(t, t.TempDir()), tea.KeyPressMsg{Text: key})
 			if cmd == nil {
@@ -142,6 +142,7 @@ func TestRefresh_KeepsOldReportUntilNewOneArrives(t *testing.T) {
 
 func TestRender_QuitDuringScan(t *testing.T) {
 	quit := tea.KeyPressMsg{Text: "q"}
+	cancel := tea.KeyPressMsg{Text: "ctrl+c"} // q is ignored while loading
 	loaded := generateReportResponse{report: sampleScanReport()}
 	loaded.report.GeneratedAt = time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	empty := generateReportResponse{report: report.ScanReport{GeneratedAt: loaded.report.GeneratedAt}}
@@ -152,12 +153,12 @@ func TestRender_QuitDuringScan(t *testing.T) {
 		wantErr   error
 		wantRepos int
 	}{
-		{name: "first scan is cancelled", msgs: []tea.Msg{quit}, wantErr: ErrScanCancelled},
+		{name: "first scan is cancelled", msgs: []tea.Msg{cancel}, wantErr: ErrScanCancelled},
 		{name: "after the scan returns its report", msgs: []tea.Msg{loaded, quit}, wantRepos: 2},
 		{name: "a finished scan with no repos is not cancelled", msgs: []tea.Msg{empty, quit}},
 		{
 			name:      "refresh returns the previous report",
-			msgs:      []tea.Msg{loaded, tea.KeyPressMsg{Text: "r"}, quit},
+			msgs:      []tea.Msg{loaded, tea.KeyPressMsg{Text: "r"}, cancel},
 			wantRepos: 2,
 		},
 	}
@@ -172,10 +173,10 @@ func TestRender_QuitDuringScan(t *testing.T) {
 					m, cmd = update(t, m, msg)
 				}
 				if cmd == nil {
-					t.Fatal("q did not quit")
+					t.Fatal("last key did not quit")
 				}
 				if _, ok := cmd().(tea.QuitMsg); !ok {
-					t.Fatal("q did not quit")
+					t.Fatal("last key did not quit")
 				}
 				return m, nil
 			}

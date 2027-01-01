@@ -34,7 +34,12 @@ func (m Model) updateReposTable(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// 	return m.runVCSAction(vcsActionPush)
 		// case "f":
 		// 	return m.runVCSAction(vcsActionFetch)
-		case "q", "esc", "ctrl+c":
+		case "q":
+			if m.loading {
+				return m, nil
+			}
+			return m, tea.Quit
+		case "esc", "ctrl+c":
 			return m, tea.Quit
 		case "c":
 			rs := m.reposTable.GetCurrentRepoState()
